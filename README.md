@@ -2,7 +2,7 @@
 
 ![OmniData-X cover](assets/cover.png)
 
-> 🗄️ **OmniData-X by Darion Kellar** — your Google Drives (datasets, tables, charts, docs & more) turned into one linked SLM / LLM / NN / ML cloud: catalogued as a data lake 🗄️, gated by the sandbox-api chamber 🔒, guarded by HoneypotX 🍯, routed by an ML-cloud router 🧭, advised by Muse AI (Meta) 🧠 — and run, every cycle, through the **SIx Neural Core** ⚛️ with a hash-chained AuditLedger ⛓️.
+> 🗄️ **OmniData-X by Darion Kellar** — your Google Drives (datasets, tables, charts, docs & more) turned into one linked SLM / LLM / NN / ML cloud: catalogued as a data lake 🗄️, gated by the sandbox-api chamber 🔒, guarded by HoneypotX 🍯, routed by an ML-cloud router 🧭, advised by Muse AI (Meta) 🧠, stepped on an **intelligence ladder** 🪜 (ANI live ✅ · AGI architecture seat 📐 · ASI locked blueprint 🔒) — and run, every cycle, through the **SIx Neural Core** ⚛️ with a hash-chained AuditLedger ⛓️.
 >
 > ⚠️ **Honest labels:** one-file pure-stdlib engine, offline, deterministic. All model seats are **registry / plan seats** — `live_calls = 0`, no live inference is faked. Google Flow plans are plan-only (`rendered = False`, nothing sent). HoneypotX is **log-analysis only** — no listener is ever opened.
 
@@ -59,6 +59,8 @@
 
 🌌 **OmniData-X puts them all in one place.** Think of it as one big shelf for all his files. (That shelf is called a "data lake" — it just means all the data in one place.) The shelf has **17 parts**. Each file gets a name tag that says what it is. Then the shelf links to four smart tools — a **small model 🤏 (SLM)**, a **big model 🧠 (LLM)**, a **brain-like net 🕸️ (NN)**, and a **math tool 📐 (ML)**. You ask one thing, the right tool does the work, and you get a proof code 🧾 at the end.
 
+🪜 **The smart tools sit on a ladder with 3 steps.** All of it is called **AI** — that is just the name for the whole thing. Step 1 is **ANI**: one job at a time, like sorting files or swapping words. It works right now ✅. Step 2 is **AGI**: one plan that joins the big model, Muse, and the small model to think across all your files. It is a plan on paper, not a live brain 📐. Step 3 is **ASI**: the top step. It is locked 🔒. It is just a plan for how a top step *would* be kept safe. A person must say yes first, and this tool can never turn it on by itself. It is **not** a real super brain, and it claims no such power 🚫
+
 🔀 Merged into it at Darion's order (2026-12-02):
 
 | 🔀 Merge | 🎯 What it does here |
@@ -68,6 +70,7 @@
 | 🍯 **HoneypotX** | The **guard** — it reads a log of fake break-in tries and sorts them by type |
 | 🌊 **Google Flow (all 4)** | The **step plans** — 4 ways to lay out the work, plans only |
 | 🧠 **Muse AI (Meta)** | The **wise friend** — it gives tips, but it can not make a rule less strict |
+| 🪜 **AI / ANI / AGI / ASI ladder** | The **steps of smarts** — ANI works now, AGI is a joined-up plan, ASI is a locked plan that needs a person's yes |
 
 ---
 
@@ -77,6 +80,7 @@
 - 🔒 **A check room for new files** — each new file goes in a safe room first (the "chamber"). It is looked at, but it is **never run**. Of 7 test files, **4 pass and 3 are held**. No file is run, and no file can call out to the net 🚫
 - 🍯 **A trap log for bad guests** — HoneypotX reads a log of fake break-in tries (the log is made up, for tests). It sorts 12 tries by type: 4 scans, 3 file hunts, 2 path tricks, 2 data tricks, 1 upload try. The worst one scores **100**. No door is left open, and no one gets in 🚫
 - 🧭 **A guide that picks the right tool** — small tasks go to the small model, hard reads go to the big model with your files as its book (that book use is called "RAG"), pics go to the brain-like net, and math on tables goes to the math tool 🎯
+- 🪜 **A ladder of smarts** — `route_ladder()` sends each job to its step. One small job → **ANI**, the step that works now: it sorts, searches, counts, swaps words, and writes reports. A job that must think across all your files → the **AGI** step, a plan that joins the big model, Muse, and the small model (it does not run live). Any job that asks for the top step → **ASI**, and the answer is always **hold** 🚫. The ASI step is a locked plan only. It can not turn on by itself. Muse can not unlock it. A flow plan can not unlock it. A person must say yes first, and even then this tool keeps it as a plan 🔒
 - 🌊 **Plans for work steps** — Google Flow makes step plans in 4 ways, all in one plan: a 10-step task map, start cards for mail, forms, and web hooks (with the steps `send_chat_message` + `card_layout`), a film-style plan with 4 tracks, and a route map. These are **plans only** — no film is made and no mail is sent 🎬
 - 🧠 **A wise friend who can only warn** — Muse AI (Meta) gives **4 tips** per run. It can say "be more strict," but it can **never** say "let it pass" when a check said "hold." It uses two models, `muse-spark-1.1` and `muse-wonder-1.0`. We keep only the **name** of its key (`MODEL_API_KEY`), never the key. 💳 Muse costs money on Meta's side — it is **never** called free
 - ⚛️ **One brain that runs each job** — the SIx core walks 5 steps each time: rest, hear, think, speak, learn. Each step is stamped in a chain log ⛓️. If you change one stamp, the check fails 🚨
@@ -95,12 +99,13 @@
 4. 🗄️ **It goes on the shelf** — `catalog()` puts it in one of the 17 parts. Now `search_catalog()` can find it, and `catalog_stats()` can count it 📚
 5. ⚛️ **The core wakes up** — `run_cycle()` starts the SIx brain: it rests, then it hears the check result
 6. 🧭 **It picks a tool** — when it thinks, `route_task()` picks: chart or pic → the net 🕸️, math on a table → the math tool 📐, "tell me what this says" → the big model 🧠, small local job → the small model 🤏
-7. 🧠 **Muse gives 4 tips** — `muse_cycle()` adds its tips. The last word is the strict one: `strictest(base, proposal)`. A "hold" from the safe room can never be turned into a "pass" ⚖️
-8. 🌊 **A step plan is made** — `merged_flow_plan()` lays out the work with all 4 Flow plans. It is a plan on paper, not a live run 🎬
-9. 🌱 **It learns** — it notes how to file this kind of file next time, then goes back to rest
-10. ⛓️ **Each step is stamped** — each step adds a block to the chain log (the `AuditLedger`). `ledger.verify()` checks each block, one by one 🔍
-11. 🍯 **The trap log is read** — `honeypotx_summary()` sorts the fake break-in tries by type. No door is served, and no one gets in 🚫
-12. 🧾 **You get the proof** — `python main.py verify` runs all checks and prints a proof code. Same files in, same code out, each time ✅
+7. 🪜 **It picks a step on the ladder** — `route_ladder()` reads the job. A small job goes to **ANI**, the step that works now. A job that must think across all files goes to the **AGI** plan. A job that asks for the top step goes to **ASI** — and the answer is **hold**, each time 🚫. The pick is stamped in the chain log ⛓️
+8. 🧠 **Muse gives 4 tips** — `muse_cycle()` adds its tips. The last word is the strict one: `strictest(base, proposal)`. A "hold" from the safe room can never be turned into a "pass" ⚖️
+9. 🌊 **A step plan is made** — `merged_flow_plan()` lays out the work with all 4 Flow plans. It is a plan on paper, not a live run 🎬
+10. 🌱 **It learns** — it notes how to file this kind of file next time, then goes back to rest
+11. ⛓️ **Each step is stamped** — each step adds a block to the chain log (the `AuditLedger`). `ledger.verify()` checks each block, one by one 🔍
+12. 🍯 **The trap log is read** — `honeypotx_summary()` sorts the fake break-in tries by type. No door is served, and no one gets in 🚫
+13. 🧾 **You get the proof** — `python main.py verify` runs all checks and prints a proof code. Same files in, same code out, each time ✅
 
 ---
 
@@ -129,6 +134,7 @@
 - 🕵️ **Endpoint probers** — scanners, env-harvesters, LFI/SQLi probers and upload attackers, classified by HoneypotX from trap logs 🍯
 - 🔓 **Tampered data & forged logs** — the hash-chained AuditLedger makes any edit fail verification ⛓️
 - 🎭 **Fake-AI claims** — seats that pretend to run live inference; OmniData-X labels every plan `live_calls = 0` instead ✅
+- 🦾 **Ungoverned "ASI" claims** — tools that claim a super brain or let one switch itself on; here the ASI step is a **locked blueprint only**, behind a human-approval HOLD gate that nothing in the tool can loosen 🔒
 
 ---
 
@@ -146,19 +152,20 @@
 1. 📥 **Clone / download** this project into a folder named `omnidata-x`
 2. 🐍 **Check Python:** `python3 --version` → 3.12 or newer
 3. 🧪 **(Dev only) install the test tool:** `pip install pytest` — the engine itself needs **nothing**
-4. ✅ **Verify the engine:** `python main.py verify` → expect `CHECKS: 56/56 passed` + the sha256 receipt 🧾
-5. 🧫 **Run the tests:** `python -m pytest test_main.py -q` → expect **48 passed**
+4. ✅ **Verify the engine:** `python main.py verify` → expect `CHECKS: 72/72 passed` + the sha256 receipt 🧾
+5. 🧫 **Run the tests:** `python -m pytest test_main.py -q` → expect **61 passed**
 6. 🗄️ **Explore the lake:** `python main.py partitions` · `python main.py catalog` · `python main.py search chart` · `python main.py stats`
-7. 🔁 **Run a core cycle:** `python main.py cycle "explain my docs"` ⚛️
-8. 🌊 **See the flows:** `python main.py flows` · 🧠 **Muse advice:** `python main.py muse "export the pack"`
-9. 🐳 **Or Docker:** `docker build -t omnidata-x . && docker run --rm omnidata-x`
-10. 🖼️ **Pushing later?** Upload `assets/cover.png` through the GitHub web UI — the GitHub App cannot carry binary files, so the cover is Darion's upload step 🖐️
+7. 🪜 **See the ladder:** `python main.py ladder` · route a job: `python main.py ladder "classify this chart file"` · try the top step: `python main.py ladder "activate asi"` → always **HOLD** 🔒
+8. 🔁 **Run a core cycle:** `python main.py cycle "explain my docs"` ⚛️
+9. 🌊 **See the flows:** `python main.py flows` · 🧠 **Muse advice:** `python main.py muse "export the pack"`
+10. 🐳 **Or Docker:** `docker build -t omnidata-x . && docker run --rm omnidata-x`
+11. 🖼️ **Pushing later?** Upload `assets/cover.png` through the GitHub web UI — the GitHub App cannot carry binary files, so the cover is Darion's upload step 🖐️
 
 ---
 
 ## 🧭 Diagrams — one per script, plus the master
 
-> 📝 Scripts/files in this project: `main.py`, `sandbox_api.py`, the HoneypotX module (inside `main.py`, §7), `test_main.py`, and `Dockerfile` = **5 diagrams + 1 master = 6** 🧭. No workflow files live in this repo yet — they are pasted by Darion (see the badge note above), so they get no diagram here.
+> 📝 Scripts/files in this project: `main.py`, `sandbox_api.py`, the HoneypotX module (inside `main.py`, §7), `test_main.py`, and `Dockerfile` = **5 per-script diagrams + 1 ladder diagram (inside `main.py`, §10e) + 1 master = 7** 🧭. No workflow files live in this repo yet — they are pasted by Darion (see the badge note above), so they get no diagram here.
 
 ### 🌌 Master diagram
 
@@ -169,6 +176,8 @@ flowchart TD
     B -->|HOLD_IN_CHAMBER| X["🚫 Held — never catalogued"]
     C --> D["⚛️ SIx Neural Core<br/>run_cycle"]
     D --> E["🧭 route_task<br/>SLM · LLM · NN · ML"]
+    D --> M["🪜 route_ladder<br/>ANI live · AGI plan · ASI HOLD"]
+    M --> J
     D --> F["🧠 Muse advisor<br/>4 tips · tighten-only"]
     D --> G["🌊 Google Flow<br/>merged_flow_plan — all 4"]
     D --> H["🌍 Translator<br/>98 phrase pairs"]
@@ -194,7 +203,22 @@ flowchart TD
     A --> G["🧠 muse_advise<br/>strictest wins"]
     A --> H["🌍 translate_text<br/>phrase table · 8 languages"]
     A --> I["✍️ compose_report<br/>fk_grade ≤ 6 · sha stamp"]
-    B --> J["🧾 receipt + run_checks<br/>CHECKS 56/56"]
+    A --> K["🪜 intelligence_ladder<br/>AI umbrella · ANI · AGI · ASI"]
+    B --> J["🧾 receipt + run_checks<br/>CHECKS 72/72"]
+```
+
+### 🪜 Intelligence Ladder — inside `main.py` (§10e)
+
+```mermaid
+flowchart TD
+    A["🪜 AI — the umbrella<br/>every tier + every seat"] --> B["🎯 ANI — narrow<br/>LIVE ✅ works now<br/>classify · search · stats<br/>translate · compose · route"]
+    A --> C["🧠 AGI — general<br/>ARCHITECTURE seat 📐<br/>LLM + RAG · Muse · SLM<br/>live_calls = 0"]
+    A --> D["🔒 ASI — super<br/>BLUEPRINT only 🚫<br/>NOT a real superintelligence"]
+    D --> E["🚦 asi_human_approval gate<br/>default HOLD · self_activate = False"]
+    E --> F["⚖️ strictest wins<br/>Muse ALLOW can not loosen<br/>Flow plan can not loosen"]
+    B --> G["⛓️ AuditLedger<br/>each tier pick stamped"]
+    C --> G
+    F --> G
 ```
 
 ### 🔒 `sandbox_api.py` — the verbatim chamber
@@ -227,11 +251,13 @@ flowchart TD
     A --> D["chamber tests<br/>verbatim sha256 · 4 pass / 3 held"]
     A --> E["HoneypotX · Flow · Muse tests<br/>all_flows_used · strictest wins"]
     A --> F["translator · composer · fk_grade tests"]
-    B --> G["✅ 48 passed"]
+    A --> H["ladder tests<br/>order · routing · ASI always HOLD"]
+    B --> G["✅ 61 passed"]
     C --> G
     D --> G
     E --> G
     F --> G
+    H --> G
 ```
 
 ### 🐳 `Dockerfile` — the container
@@ -270,9 +296,9 @@ OmniData-X/
 
 | 🔍 Check | 📊 Result |
 |---|---|
-| 🧪 pytest | **48 passed** |
-| ✅ CHECKS (`python main.py verify`) | **56/56 passed** |
-| 🧾 Receipt sha256 | `23af796624e27123dda693c99f581a2bd987edc27146dbbc82d18856eb360b71` |
+| 🧪 pytest | **61 passed** |
+| ✅ CHECKS (`python main.py verify`) | **72/72 passed** |
+| 🧾 Receipt sha256 | `002cff9ce9924125fd986b103ccd48bb9c4ada72264bf8ab46c1beab8d5e6ebc` |
 | 🔒 sandbox_api.py sha256 | `28b3365c0466027079a4985520840f6532d7d9a0c5b4239b840e561f06de54b0` — matches the fleet copies ✅ |
 | 🗄️ Catalog | 24 files · 17 partitions · kinds {dataset 4, table 3, chart 2, doc 5, media 2, model 3, code 2, config 1, other 2} |
 | 🔒 Chamber | 7 payloads → 4 allowed / 3 held · executed False · network 0 |
@@ -281,8 +307,9 @@ OmniData-X/
 | 🧠 Muse AI | 2 models · 4 advice items · authority none · live calls 0 |
 | 🌍 Translator | 8 languages · **98 phrase pairs** · phrase-table scope, honestly labelled |
 | ✍️ Composer | 24 items · stamp sha256 in doc + ledger · deterministic |
-| 🔤 Readability (FK grade) | composed report **1.28** · README parts **5.6 / 5.8 / 1.95** · goal ≤ ~6 ✅ |
-| 📏 Lines | main.py 1211 · sandbox_api.py 123 · test_main.py 358 · Dockerfile 8 |
+| 🪜 Intelligence ladder | AI umbrella (8 seats) · **ANI LIVE** (real functions, by reference) · **AGI ARCHITECTURE** seat (LLM+Muse+SLM route, live_calls 0) · **ASI BLUEPRINT only** — human-approval HOLD gate, never activated, Muse/Flow can not loosen it 🔒 |
+| 🔤 Readability (FK grade) | composed report **1.28** · README parts re-measured after the ladder update: About **4.75** / What-this-does **4.52** / How-it-works **1.91** · goal ≤ ~6 ✅ |
+| 📏 Lines | main.py 1455 · sandbox_api.py 123 · test_main.py 483 · Dockerfile 8 |
 
 ---
 

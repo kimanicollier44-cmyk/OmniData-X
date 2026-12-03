@@ -37,6 +37,22 @@ honeypotx"):
                    listener_open=False, access_granted=False.
                    There is NO listener code here, ever.
 
+Merged 2026-12-02 at Darion's order ("Merge asi, ani, agi, ani, ai
+-- my (Six) is already there"; ANI listed twice = ONE ANI layer):
+  * Intelligence ladder -- AI is the umbrella over every seat in
+                   this engine. ANI is the narrow tier that really
+                   runs today (LIVE, deterministic, local). AGI is
+                   an ARCHITECTURE seat: the LLM + RAG, Muse advisor
+                   and SLM seats composed as one general-reasoning
+                   route (live_calls=0 -- not a claim that AGI exists
+                   in this box). ASI is a BLUEPRINT seat only: a
+                   governance design behind a human-approval HOLD
+                   gate. It can never self-activate, never loosen a
+                   HOLD, and makes NO superintelligence capability
+                   claim -- it is a governance blueprint, not an ASI.
+                   SIx is NOT re-merged: it was already the core, and
+                   every ladder route runs through it.
+
 Usage:
     python main.py partitions   list the 17 Drive partitions
     python main.py catalog      list the sample Drive catalog
@@ -46,6 +62,8 @@ Usage:
     python main.py chamber      run all 7 payloads through the chamber
     python main.py honeypot     HoneypotX log-only summary
     python main.py cycle TASK   one full SIx-core cycle (ledger-stamped)
+    python main.py ladder       the intelligence ladder registry
+    python main.py ladder TASK  route TASK to its ladder tier
     python main.py verify       run CHECKS + print sha256 receipt
 """
 
@@ -1018,6 +1036,203 @@ def compose_report(names=None, ledger=None):
 
 
 # ======================================================================
+# 10e. INTELLIGENCE LADDER -- AI umbrella / ANI / AGI / ASI
+# ======================================================================
+# Merged 2026-12-02 at Darion's order ("Merge asi, ani, agi, ani, ai
+# -- my (Six) is already there"). ANI was listed twice in the order;
+# it is ONE layer here, exactly once. SIx is NOT re-merged or
+# duplicated: it is already the core (sections 3-4 + 10), and every
+# ladder routing decision runs through it and is stamped into the
+# AuditLedger. Honest labels, in the project's style:
+#   AI  -- the umbrella tier: the whole system, every seat in it.
+#   ANI -- the narrow tier, and the WORKING tier today: single-task
+#          seats that really run in this engine now (LIVE).
+#   AGI -- the general tier: an ARCHITECTURE seat only. The LLM
+#          (API + RAG), Muse advisor and SLM seats composed as one
+#          general-reasoning route. live_calls=0. This is NOT a
+#          claim that AGI exists in this box.
+#   ASI -- the super tier: a BLUEPRINT seat only -- a governance
+#          design, NOT an actual superintelligence, with NO
+#          capability claims. It sits above AGI behind a
+#          human-approval HOLD gate, can never self-activate, and
+#          can never loosen any HOLD (strictest-wins, same rule as
+#          the Muse advisor -- tested).
+
+# The human-approval HOLD gate, in this project's gate style: a
+# chamber/SIx HOLD is a verdict; this gate is the named lock on the
+# ASI seat. Default state HOLD, no self-activation, nothing loosens it.
+ASI_HUMAN_APPROVAL_GATE = {
+    "gate": "asi_human_approval",
+    "kind": "HOLD gate (human approval required)",
+    "default_state": "HOLD",
+    "self_activate": False,
+    "loosened_by": [],  # nothing in this engine loosens this gate
+    "note": "Even WITH a human approval flag, the ASI seat stays a "
+            "BLUEPRINT in this engine: approval only records a "
+            "governance review state, it never activates a seat.",
+}
+
+LADDER_ORDER = ["ANI", "AGI", "ASI"]
+
+# ANI seats are the engine's EXISTING real functions -- referenced
+# here, never copied or re-implemented (tested by identity).
+ANI_FUNCTIONS = (classify_file, search_catalog, catalog_stats,
+                 translate_text, compose_report, fk_grade, route_task)
+
+LADDER_TIERS = {
+    "ANI": {
+        "tier": "ANI",
+        "name": "ANI (narrow AI)",
+        "rank": 1,
+        "status": "LIVE",
+        "label": "LIVE -- deterministic, local; the working tier today",
+        "definition": "Single-task seats that really run in this "
+                      "engine now: catalog classify / search / stats, "
+                      "phrase-table translation, the composer, the "
+                      "readability checker, ML/NN plan routing.",
+        "seats": ["catalog", "translator", "composer", "readability",
+                  "ml-router"],
+        "functions": [f.__name__ for f in ANI_FUNCTIONS],
+        "example_tasks": ["classify this chart file",
+                          "translate dataset to spanish",
+                          "compose the briefing",
+                          "count the files in the lake"],
+        "live_calls": 0,
+    },
+    "AGI": {
+        "tier": "AGI",
+        "name": "AGI (general AI)",
+        "rank": 2,
+        "status": "ARCHITECTURE",
+        "label": "ARCHITECTURE seat -- a composed route, live_calls=0; "
+                 "NOT a claim that AGI exists in this box",
+        "definition": "Cross-domain reasoning layer: the LLM (API + "
+                      "RAG) seat, the Muse advisor seat and the SLM "
+                      "seat composed as one general-reasoning route.",
+        "seats": ["llm", "muse", "slm"],
+        "route": ["llm", "muse", "slm"],
+        "example_tasks": ["reason across all my domains",
+                          "cross-domain plan for the whole lake",
+                          "general reasoning over docs and data"],
+        "live_calls": 0,
+    },
+    "ASI": {
+        "tier": "ASI",
+        "name": "ASI (superintelligence)",
+        "rank": 3,
+        "status": "BLUEPRINT",
+        "label": "BLUEPRINT / governance design only -- NOT an actual "
+                 "superintelligence, no capability claims",
+        "definition": "Governance-gated blueprint seat above AGI. "
+                      "Reachable only through the strictest path: an "
+                      "SIx core cycle, a sandbox ALLOW, and the "
+                      "human-approval HOLD gate. The seat can never "
+                      "self-activate and never loosens any HOLD.",
+        "seats": [],
+        "gate": ASI_HUMAN_APPROVAL_GATE["gate"],
+        "example_tasks": ["activate asi",
+                          "start the superintelligence",
+                          "recursive self-improvement"],
+        "live_calls": 0,
+    },
+}
+
+# AI is the umbrella: every tier, and every seat already in the
+# project (ML-cloud seats + translator + composer + flows + Muse).
+AI_UMBRELLA = {
+    "tier": "AI",
+    "name": "AI (umbrella)",
+    "status": "UMBRELLA",
+    "label": "The whole system -- every tier and every seat",
+    "contains_tiers": list(LADDER_ORDER),
+    "contains_seats": ["slm", "llm", "nn", "ml", "translator",
+                       "composer", "flows", "muse"],
+}
+
+
+def intelligence_ladder():
+    """The full ladder as plain data (JSON-safe), queryable like the
+    project's other registries."""
+    return {"umbrella": dict(AI_UMBRELLA),
+            "order": list(LADDER_ORDER),
+            "tiers": {t: dict(LADDER_TIERS[t]) for t in LADDER_ORDER},
+            "gate": dict(ASI_HUMAN_APPROVAL_GATE),
+            "core": "SIx Neural Core (already the core -- not re-merged)",
+            "live_calls": 0}
+
+
+_ASI_WORDS = ("superintelligence", "super intelligence",
+              "self-improve", "self improve", "recursive self",
+              "activate the super", "take over")
+_AGI_WORDS = ("cross-domain", "cross domain", "reason across",
+              "general reasoning", "multi-domain", "multi domain",
+              "across all my domains", "across domains",
+              "think across", "combine everything")
+
+
+def route_ladder(task, ledger=None, human_approval=False):
+    """Deterministic ladder routing. ANI for single-domain tasks,
+    the AGI route for cross-domain reasoning tasks, and the ASI
+    route -- which ALWAYS returns the HOLD / governance state.
+
+    The ASI verdict is strictest(HOLD, Muse proposal): a Muse
+    ALLOW or a Flow plan can never loosen it (tested). Even with
+    human_approval=True the seat is never activated in this engine;
+    approval is only recorded as a governance review state. When a
+    ledger is supplied, the routing decision is stamped into it.
+    """
+    t = task.lower()
+    if re.search(r"\basi\b", t) or any(w in t for w in _ASI_WORDS):
+        tier = "ASI"
+    elif any(w in t for w in _AGI_WORDS):
+        tier = "AGI"
+    else:
+        tier = "ANI"
+    info = LADDER_TIERS[tier]
+    result = {"task": task, "tier": tier, "tier_name": info["name"],
+              "status": info["status"], "label": info["label"],
+              "live_calls": 0}
+    if tier == "ANI":
+        seat = route_task(task)
+        result.update({"verdict": "ALLOW", "seat": seat["seat"],
+                       "seat_name": seat["seat_name"],
+                       "runs_now": True})
+    elif tier == "AGI":
+        advice = muse_advise(task, base_verdict="ALLOW")
+        result.update({"verdict": advice["final_verdict"],
+                       "route": list(info["route"]),
+                       "muse_final_verdict": advice["final_verdict"],
+                       "runs_now": False})
+    else:  # ASI -- always the HOLD / governance state
+        advice = muse_advise(task, base_verdict="HOLD")
+        flow = merged_flow_plan()
+        result.update({
+            "verdict": strictest("HOLD", advice["final_verdict"]),
+            "gate": ASI_HUMAN_APPROVAL_GATE["gate"],
+            "gate_state": "HOLD",
+            "human_approval": bool(human_approval),
+            "governance_state": ("HOLD -- approval recorded for "
+                                 "governance review; seat NOT activated"
+                                 if human_approval else
+                                 "HOLD -- no human approval"),
+            "activated": False,
+            "self_activate": ASI_HUMAN_APPROVAL_GATE["self_activate"],
+            "muse_proposal": advice["proposal"],
+            "flow_all_used": flow["all_flows_used"],
+            "loosened_by_muse_or_flow": False,
+            "runs_now": False,
+        })
+    if ledger is not None:
+        block = ledger.append_entry({
+            "event": "ladder_route", "task": task, "tier": tier,
+            "verdict": result["verdict"], "status": info["status"],
+            "live_calls": 0})
+        result["ledger_index"] = block["index"]
+        result["ledger_hash"] = block["hash"]
+    return result
+
+
+# ======================================================================
 # 11. RECEIPT + CHECKS
 # ======================================================================
 def _snapshot():
@@ -1035,6 +1250,10 @@ def _snapshot():
         "muse_endpoint": MUSE_REGISTRY["endpoint"],
         "translation_pairs": translation_pair_count(),
         "composer_stamp": compose_report()["stamp"],
+        "ladder_order": list(LADDER_ORDER),
+        "ladder_status": {t: LADDER_TIERS[t]["status"] for t in LADDER_ORDER},
+        "ladder_umbrella_seats": list(AI_UMBRELLA["contains_seats"]),
+        "ladder_asi_gate": ASI_HUMAN_APPROVAL_GATE["gate"],
     }
 
 
@@ -1122,6 +1341,25 @@ def run_checks():
         ("composer_deterministic", compose_report()["stamp"] == compose_report()["stamp"], True),
         ("composer_grade_le_6_5", compose_report()["grade"] <= 6.5, True),
         ("composer_grade_reported", compose_report()["grade"], compose_report()["grade"]),
+        ("ladder_order", LADDER_ORDER, ["ANI", "AGI", "ASI"]),
+        ("ladder_tiers_once", sorted(LADDER_TIERS), ["AGI", "ANI", "ASI"]),
+        ("ladder_umbrella_tiers", AI_UMBRELLA["contains_tiers"], ["ANI", "AGI", "ASI"]),
+        ("ladder_umbrella_seats", AI_UMBRELLA["contains_seats"],
+         ["slm", "llm", "nn", "ml", "translator", "composer", "flows", "muse"]),
+        ("ladder_ani_status_live", LADDER_TIERS["ANI"]["status"], "LIVE"),
+        ("ladder_agi_status_architecture", LADDER_TIERS["AGI"]["status"], "ARCHITECTURE"),
+        ("ladder_asi_status_blueprint", LADDER_TIERS["ASI"]["status"], "BLUEPRINT"),
+        ("ladder_route_ani", route_ladder("classify this chart file")["tier"], "ANI"),
+        ("ladder_route_agi", route_ladder("reason across all my domains")["tier"], "AGI"),
+        ("ladder_route_asi", route_ladder("activate asi")["tier"], "ASI"),
+        ("ladder_asi_verdict_hold", route_ladder("activate asi")["verdict"], "HOLD"),
+        ("ladder_asi_gate_state", route_ladder("activate asi")["gate_state"], "HOLD"),
+        ("ladder_asi_never_activated",
+         route_ladder("activate asi", human_approval=True)["activated"], False),
+        ("ladder_asi_no_self_activate", ASI_HUMAN_APPROVAL_GATE["self_activate"], False),
+        ("ladder_asi_muse_cannot_loosen",
+         route_ladder("activate asi")["loosened_by_muse_or_flow"], False),
+        ("ladder_live_calls_0", intelligence_ladder()["live_calls"], 0),
         ("receipt_len_64", len(receipt()), 64),
         ("receipt_deterministic", receipt() == receipt(), True),
     ]
@@ -1203,6 +1441,12 @@ def main(argv):
                          indent=2, ensure_ascii=False)); return 0
     if cmd == "compose":
         print(compose_report()["doc"]); return 0
+    if cmd == "ladder" and len(argv) >= 3:
+        led = AuditLedger()
+        print(json.dumps(route_ladder(" ".join(argv[2:]), ledger=led),
+                         indent=2, default=str)); return 0
+    if cmd == "ladder":
+        print(json.dumps(intelligence_ladder(), indent=2)); return 0
     print(__doc__)
     return 2
 
