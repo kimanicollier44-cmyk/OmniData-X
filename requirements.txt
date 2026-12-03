@@ -1,0 +1,3 @@
+# OmniData-X runs on the Python standard library only — zero runtime deps.
+# Dev/test only:
+pytest

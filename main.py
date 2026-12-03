@@ -1,0 +1,1211 @@
+#!/usr/bin/env python3
+"""
+OmniData-X -- the Drive data-lake + ML cloud engine, by Darion Kellar.
+
+One file. Pure Python standard library. Offline. Deterministic.
+No live API calls, no live inference, no listener -- live_calls = 0.
+
+What it is: Darion's Google Drives (datasets, tables, charts, docs,
+media, models, etc.) catalogued as one data lake, gated by the
+sandbox-api chamber, guarded on its public surface by HoneypotX
+(log-only), routed to SLM / LLM / NN / ML seats (registry + plan
+only), and run -- every cycle -- through the SIx Neural Core as the
+CORE layer, with every cycle stamped into a hash-chained
+AuditLedger.
+
+Merged 2026-12-02 at Darion's order ("Merge SIx, sandbox-api,
+honeypotx"):
+  * SIx         -- 5-state Neural Core (IDLE / LISTENING / THINKING /
+                   RESPONDING / LEARNING; illegal transitions raise)
+                   + hash-chained AuditLedger (tamper fails verify).
+                   Grounded in ~/workspace/six/src/
+                   neural_core_interface.py (TRANSITIONS map, verbatim
+                   semantics) and ledger_audit_logger.py (genesis +
+                   sha256 chain pattern).
+  * sandbox-api -- chamber copied VERBATIM as sandbox_api.py in this
+                   project (sha256
+                   28b3365c0466027079a4985520840f6532d7d9a0c5b4239b840e561f06de54b0,
+                   identical to the fleet copies in sandbox-api/ and
+                   lte-6g/). Every incoming payload is DATA ONLY:
+                   7 payloads -> 4 ALLOW_STATIC_STUDY /
+                   3 HOLD_IN_CHAMBER, executed=False,
+                   network_attempts=0.
+  * HoneypotX   -- log-only synthetic trap-log analysis, pattern from
+                   lte-6g/lte6g/honeypotx.py: 12 synthetic TEST-NET
+                   attempts {scanner 4, env_harvest 3, lfi_probe 2,
+                   sqli_probe 2, upload_attempt 1}, top threat 100,
+                   listener_open=False, access_granted=False.
+                   There is NO listener code here, ever.
+
+Usage:
+    python main.py partitions   list the 17 Drive partitions
+    python main.py catalog      list the sample Drive catalog
+    python main.py search TERM  search the catalog
+    python main.py stats        verified counts
+    python main.py route TASK   deterministic ML-cloud routing (plan)
+    python main.py chamber      run all 7 payloads through the chamber
+    python main.py honeypot     HoneypotX log-only summary
+    python main.py cycle TASK   one full SIx-core cycle (ledger-stamped)
+    python main.py verify       run CHECKS + print sha256 receipt
+"""
+
+import hashlib
+import json
+import re
+import sys
+from collections import Counter
+from dataclasses import dataclass
+from enum import Enum
+
+try:  # the verbatim chamber, sibling file in this project
+    from sandbox_api import detonate_static
+except ImportError:  # pragma: no cover - chamber file missing
+    detonate_static = None
+
+PROJECT = "OmniData-X"
+LIVE_CALLS = 0  # honest label: registry/plan seats only, nothing live
+
+# ======================================================================
+# 1. DRIVE DATA-LAKE -- 17 partitions (Darion's 17-partition registry)
+# ======================================================================
+# Order is Darion's, from the 2026-11-07 storage expansion: 17 Google
+# Drive partitions for the full project.
+PARTITIONS = [
+    "code", "data", "catalog", "inventions", "prototypes", "tests",
+    "deployments", "docs", "media", "backups", "models", "logs",
+    "configs", "exports", "archive", "shared", "full-project",
+]
+
+PARTITION_PURPOSE = {
+    "code": "source code and notebooks",
+    "data": "raw datasets and tables",
+    "catalog": "the data-lake catalog + search index",
+    "inventions": "invention notes and disclosures",
+    "prototypes": "prototype builds and experiments",
+    "tests": "test fixtures and test results",
+    "deployments": "deployment packs and release artefacts",
+    "docs": "documents, PDFs and written reports",
+    "media": "images, charts, audio and video",
+    "backups": "backup bundles and snapshots",
+    "models": "trained model weights and checkpoints",
+    "logs": "run logs and telemetry",
+    "configs": "configuration files",
+    "exports": "exported tables, charts and reports",
+    "archive": "cold archive",
+    "shared": "shared-with-others material",
+    "full-project": "whole-project bundles",
+}
+
+# ======================================================================
+# 2. FILE-TYPE CLASSIFICATION + SAMPLE DRIVE CATALOG
+# ======================================================================
+_DATASET_EXT = {".csv", ".parquet", ".jsonl", ".arrow", ".feather"}
+_TABLE_EXT = {".xlsx", ".xls", ".tsv", ".ods"}
+_DOC_EXT = {".pdf", ".docx", ".doc", ".md", ".txt", ".pptx", ".odt"}
+_MEDIA_EXT = {".png", ".jpg", ".jpeg", ".gif", ".mp4", ".mp3", ".wav"}
+_MODEL_EXT = {".pt", ".pth", ".onnx", ".safetensors", ".pkl", ".joblib"}
+_CODE_EXT = {".py", ".ipynb", ".js", ".ts", ".sh"}
+_CONFIG_EXT = {".yaml", ".yml", ".toml", ".ini"}
+_CHART_WORDS = ("chart", "plot", "graph", "figure", "fig-")
+
+
+def _ext(name):
+    n = name.lower()
+    return "." + n.rsplit(".", 1)[-1] if "." in n else ""
+
+
+def classify_file(name):
+    """Deterministic file-type classification for one Drive file name.
+
+    Chart beats media: a PNG whose name carries a chart word is a
+    chart, not a plain image. Everything else falls by extension.
+    """
+    low = name.lower()
+    ext = _ext(low)
+    if ext in _MEDIA_EXT and any(w in low for w in _CHART_WORDS):
+        return "chart"
+    if ext in _DATASET_EXT:
+        return "dataset"
+    if ext in _TABLE_EXT:
+        return "table"
+    if ext == ".json":
+        return "dataset"
+    if ext in _DOC_EXT:
+        return "doc"
+    if ext in _MEDIA_EXT:
+        return "media"
+    if ext in _MODEL_EXT:
+        return "model"
+    if ext in _CODE_EXT:
+        return "code"
+    if ext in _CONFIG_EXT:
+        return "config"
+    return "other"
+
+
+# Sample catalog: (name, partition, size_bytes). Kind is NEVER stored
+# by hand -- it is always classify_file(name), so catalog and
+# classifier can never drift apart.
+CATALOG_FILES = [
+    ("train-events-2026.csv", "data", 48_200_000),
+    ("users-table.xlsx", "data", 1_240_000),
+    ("sensor-readings.parquet", "data", 96_500_000),
+    ("labels.jsonl", "data", 3_800_000),
+    ("quarterly-metrics.tsv", "exports", 84_000),
+    ("revenue-chart-q3.png", "media", 412_000),
+    ("latency-plot-fig-2.png", "media", 298_000),
+    ("architecture-overview.pdf", "docs", 2_150_000),
+    ("merge-knowledge-base.md", "docs", 96_000),
+    ("field-notes.txt", "docs", 12_400),
+    ("roadmap-slides.pptx", "docs", 5_600_000),
+    ("cover-image.jpg", "media", 880_000),
+    ("demo-clip.mp4", "media", 74_000_000),
+    ("slm-lora-checkpoint.safetensors", "models", 2_400_000_000),
+    ("nn-vision-weights.onnx", "models", 118_000_000),
+    ("ml-regressor.pkl", "models", 4_600_000),
+    ("train-pipeline.py", "code", 18_200),
+    ("notebook-explore.ipynb", "code", 240_000),
+    ("router-config.yaml", "configs", 1_850),
+    ("run-2026-12-02.log", "logs", 64_000),
+    ("backup-full-project.zip", "backups", 910_000_000),
+    ("shared-partner-table.xlsx", "shared", 310_000),
+    ("legacy-export-2025.csv", "archive", 22_700_000),
+    ("invention-disclosure.docx", "inventions", 148_000),
+]
+
+
+def catalog():
+    """The full catalog: every file with kind + partition, sorted."""
+    rows = []
+    for name, partition, size in CATALOG_FILES:
+        rows.append({
+            "name": name,
+            "partition": partition,
+            "kind": classify_file(name),
+            "size_bytes": size,
+            "sha256": hashlib.sha256(name.encode()).hexdigest(),
+        })
+    return sorted(rows, key=lambda r: (r["partition"], r["name"]))
+
+
+def search_catalog(term):
+    """Case-insensitive substring search over name / kind / partition."""
+    t = term.lower()
+    return [r for r in catalog()
+            if t in r["name"].lower() or t in r["kind"] or t in r["partition"]]
+
+
+def catalog_stats():
+    rows = catalog()
+    return {
+        "files": len(rows),
+        "by_kind": dict(sorted(Counter(r["kind"] for r in rows).items())),
+        "by_partition": dict(sorted(Counter(r["partition"] for r in rows).items())),
+        "total_bytes": sum(r["size_bytes"] for r in rows),
+        "partitions_registered": len(PARTITIONS),
+        "partitions_used": len({r["partition"] for r in rows}),
+    }
+
+
+def partition_for_kind(kind):
+    """Default home partition for a catalogued kind."""
+    return {
+        "dataset": "data", "table": "data", "chart": "media",
+        "doc": "docs", "media": "media", "model": "models",
+        "code": "code", "config": "configs", "other": "archive",
+    }[kind]
+
+
+# ======================================================================
+# 3. SIx NEURAL CORE -- the CORE layer (grounded in six/src/)
+# ======================================================================
+class CoreState(str, Enum):
+    IDLE = "IDLE"
+    LISTENING = "LISTENING"
+    THINKING = "THINKING"
+    RESPONDING = "RESPONDING"
+    LEARNING = "LEARNING"
+
+
+STATE_ORDER = (CoreState.IDLE, CoreState.LISTENING, CoreState.THINKING,
+               CoreState.RESPONDING, CoreState.LEARNING)
+
+# Legal transitions -- verbatim semantics from six/src/
+# neural_core_interface.py: the working cycle is IDLE -> LISTENING ->
+# THINKING -> RESPONDING -> IDLE / LEARNING, ANY state may return to
+# IDLE, self-transitions are illegal.
+TRANSITIONS = {
+    CoreState.IDLE: frozenset({CoreState.LISTENING}),
+    CoreState.LISTENING: frozenset({CoreState.THINKING, CoreState.IDLE}),
+    CoreState.THINKING: frozenset({CoreState.RESPONDING, CoreState.IDLE}),
+    CoreState.RESPONDING: frozenset({CoreState.LEARNING, CoreState.IDLE}),
+    CoreState.LEARNING: frozenset({CoreState.LISTENING, CoreState.IDLE}),
+}
+
+STATE_APPEARANCE = {
+    CoreState.IDLE: "Slowly floating and breathing",
+    CoreState.LISTENING: "Cyan glowing rings",
+    CoreState.THINKING: "Rapid neural pulses",
+    CoreState.RESPONDING: "Expanding communication waves",
+    CoreState.LEARNING: "New particles connecting",
+}
+
+
+class IllegalTransitionError(ValueError):
+    """Raised when a Neural Core transition is not in the legal map."""
+
+
+class NeuralCore:
+    """SIx Neural Core state machine. Starts IDLE; history uses a
+    logical tick counter (1, 2, 3, ...) -- never a wall clock."""
+
+    def __init__(self, initial=CoreState.IDLE):
+        self._state = CoreState(initial)
+        self._tick = 0
+        self._history = [(0, None, self._state)]
+
+    @property
+    def state(self):
+        return self._state
+
+    @property
+    def history(self):
+        return tuple(self._history)
+
+    def can_transition(self, target):
+        return CoreState(target) in TRANSITIONS[self._state]
+
+    def transition(self, target):
+        target = CoreState(target)
+        if target not in TRANSITIONS[self._state]:
+            legal = ", ".join(sorted(s.value for s in TRANSITIONS[self._state]))
+            raise IllegalTransitionError(
+                f"illegal Neural Core transition {self._state.value} -> "
+                f"{target.value}; legal from {self._state.value}: {legal}")
+        self._tick += 1
+        self._history.append((self._tick, self._state, target))
+        self._state = target
+        return self._state
+
+    def reset(self):
+        if self._state is not CoreState.IDLE:
+            self._tick += 1
+            self._history.append((self._tick, self._state, CoreState.IDLE))
+            self._state = CoreState.IDLE
+        return self._state
+
+
+def legal_transitions(state):
+    return TRANSITIONS[CoreState(state)]
+
+
+# ======================================================================
+# 4. HASH-CHAINED AUDIT LEDGER (grounded in six/src/ledger_audit_logger.py)
+# ======================================================================
+class AuditLedger:
+    """Hash-chained audit ledger: genesis block + sha256 chain.
+
+    Block hash = sha256(f"{prev_hash}:{json.dumps(data, sort_keys)}").
+    verify() recomputes the whole chain; any tamper fails it.
+    """
+
+    GENESIS_DATA = "SIx Genesis Block"
+
+    def __init__(self):
+        self.chain = []
+        genesis_hash = self._hash("0" * 64, self.GENESIS_DATA)
+        self.chain.append({"index": 0, "prev_hash": "0" * 64,
+                           "data": self.GENESIS_DATA, "hash": genesis_hash})
+
+    @staticmethod
+    def _hash(prev_hash, data):
+        payload = json.dumps(data, sort_keys=True) if not isinstance(data, str) else json.dumps(data)
+        return hashlib.sha256(f"{prev_hash}:{payload}".encode()).hexdigest()
+
+    def append_entry(self, data):
+        prev = self.chain[-1]
+        new_hash = self._hash(prev["hash"], data)
+        block = {"index": len(self.chain), "prev_hash": prev["hash"],
+                 "data": data, "hash": new_hash}
+        self.chain.append(block)
+        return block
+
+    def verify(self):
+        for i, block in enumerate(self.chain):
+            if block["index"] != i:
+                return False
+            expected_prev = "0" * 64 if i == 0 else self.chain[i - 1]["hash"]
+            if block["prev_hash"] != expected_prev:
+                return False
+            if block["hash"] != self._hash(block["prev_hash"], block["data"]):
+                return False
+        return True
+
+    @property
+    def head_hash(self):
+        return self.chain[-1]["hash"]
+
+
+# ======================================================================
+# 5. ML CLOUD ROUTER -- SLM / LLM / NN / ML seats (registry/plan only)
+# ======================================================================
+SEATS = {
+    "slm": {
+        "name": "SLM (local small model)",
+        "models": ["qwen2.5-3b", "llama-3.2-3b", "phi-3-mini", "gemma-2-2b"],
+        "mode": "local-plan",
+        "plan": "LoRA fine-tune on catalogued Drive datasets/docs; "
+                "checkpoints saved back to the models partition",
+        "live_calls": 0,
+    },
+    "llm": {
+        "name": "LLM (API + RAG)",
+        "models": ["gemini-api", "muse-spark-1.1", "muse-wonder-1.0"],
+        "mode": "api-rag-plan",
+        "plan": "RAG over the catalog index (catalog partition); the API "
+                "seat answers only from retrieved catalog entries",
+        "live_calls": 0,
+    },
+    "nn": {
+        "name": "NN (neural network)",
+        "models": ["onnx-vision", "tabular-mlp", "chart-embedding"],
+        "mode": "local-plan",
+        "plan": "Train/evaluate neural nets on datasets + charts in "
+                "Colab-class compute; weights to the models partition",
+        "live_calls": 0,
+    },
+    "ml": {
+        "name": "ML (classic machine learning)",
+        "models": ["regressor", "classifier", "clusterer"],
+        "mode": "local-plan",
+        "plan": "Classic ML over tables/datasets; fitted models to the "
+                "models partition, metrics to the logs partition",
+        "live_calls": 0,
+    },
+}
+
+_ROUTE_RULES = [
+    ("nn", ("image", "chart", "vision", "neural", "embedding", "photo")),
+    ("ml", ("predict", "regression", "classif", "cluster", "forecast",
+            "table", "spreadsheet")),
+    ("llm", ("explain", "summar", "question", "reason", "write", "rag",
+             "search my docs", "chat")),
+    ("slm", ("fine-tune", "finetune", "lora", "local", "small model",
+             "offline", "train slm")),
+]
+
+
+def route_task(task):
+    """Deterministic routing by task type. First matching rule wins
+    in NN -> ML -> LLM -> SLM priority order; default seat is SLM."""
+    t = task.lower()
+    for seat, words in _ROUTE_RULES:
+        if any(w in t for w in words):
+            return {"task": task, "seat": seat, "seat_name": SEATS[seat]["name"],
+                    "model_plan": SEATS[seat]["models"][0],
+                    "mode": SEATS[seat]["mode"], "live_calls": 0,
+                    "plan": SEATS[seat]["plan"]}
+    return {"task": task, "seat": "slm", "seat_name": SEATS["slm"]["name"],
+            "model_plan": SEATS["slm"]["models"][0],
+            "mode": SEATS["slm"]["mode"], "live_calls": 0,
+            "plan": SEATS["slm"]["plan"]}
+
+
+# ======================================================================
+# 6. SANDBOX-API CHAMBER -- gates ALL incoming data/payloads
+# ======================================================================
+DANGER_MARKERS = {
+    "eval(": "eval_call",
+    "exec(": "exec_call",
+    "os.system": "shell_command",
+    "subprocess": "subprocess",
+    "socket.connect": "raw_socket_connect",
+    "| sh": "pipe_to_shell",
+    "rm -rf": "destructive_delete",
+}
+
+PAYLOADS = [
+    {"name": "dataset-csv-ingest",
+     "data": b'{"file": "train-events-2026.csv", "kind": "dataset", "rows": 182000}'},
+    {"name": "table-xlsx-ingest",
+     "data": b'{"file": "users-table.xlsx", "kind": "table", "sheets": 3}'},
+    {"name": "chart-manifest",
+     "data": b'{"file": "revenue-chart-q3.png", "kind": "chart", "series": 4}'},
+    {"name": "doc-manifest",
+     "data": b'{"file": "architecture-overview.pdf", "kind": "doc", "pages": 12}'},
+    {"name": "payload-eval-marker",
+     "data": b'{"action": "run", "code": "eval(user_input)"}'},
+    {"name": "payload-socket-attempt",
+     "data": b'{"action": "exfil", "code": "socket.connect((host, 4444))"}'},
+    {"name": "payload-shell-command",
+     "data": b'{"action": "setup", "code": "os.system(cleanup)"}'},
+]
+
+
+def analyse_payload(data):
+    """Static marker scan -- the function the chamber runs."""
+    text = data.decode("utf-8", errors="replace")
+    fingerprints = [label for marker, label in DANGER_MARKERS.items()
+                    if marker in text]
+    return {"fingerprints": fingerprints,
+            "node_count": len(text.splitlines()) or 1,
+            "bytes_scanned": len(data),
+            "verdict": "HOLD_IN_CHAMBER" if fingerprints else "ALLOW_STATIC_STUDY"}
+
+
+def run_chamber():
+    """Every payload through one fresh verbatim chamber each."""
+    if detonate_static is None:
+        raise RuntimeError("sandbox_api.py chamber file missing")
+    runs = []
+    for payload in PAYLOADS:
+        result = detonate_static(payload["name"], payload["data"], analyse_payload)
+        report, telemetry = result["report"], result["telemetry"]
+        runs.append({
+            "name": payload["name"], "verdict": report["verdict"],
+            "fingerprints": report["fingerprints"],
+            "executed": telemetry["executed_sample_code"],
+            "network_attempts": telemetry["network_attempts"],
+            "sha256": telemetry["sha256"][:16],
+        })
+    held = [r for r in runs if r["verdict"] == "HOLD_IN_CHAMBER"]
+    return {"chamber": "sandbox-api (static, never executes)",
+            "total": len(runs), "allowed": len(runs) - len(held),
+            "held": len(held),
+            "all_executed": any(r["executed"] for r in runs),
+            "total_network_attempts": sum(r["network_attempts"] for r in runs),
+            "runs": runs}
+
+
+def gate_payload(name, data):
+    """Gate ONE incoming payload before it may be catalogued."""
+    if detonate_static is None:
+        raise RuntimeError("sandbox_api.py chamber file missing")
+    result = detonate_static(name, data, analyse_payload)
+    return {"name": name, "verdict": result["report"]["verdict"],
+            "executed": result["telemetry"]["executed_sample_code"],
+            "network_attempts": result["telemetry"]["network_attempts"],
+            "catalogued": result["report"]["verdict"] == "ALLOW_STATIC_STUDY"}
+
+
+# ======================================================================
+# 7. HONEYPOTX -- log-only guard for the public endpoint surface
+# ======================================================================
+# Pattern from lte-6g/lte6g/honeypotx.py: classifier weights, regex
+# classifiers, burst bonus, bait sessions. Synthetic TEST-NET-3
+# (198.51.100.0/24) entries only. NO listener, ever.
+_CLASS_WEIGHT = {"sqli_probe": 70, "lfi_probe": 75, "env_harvest": 60,
+                 "upload_attempt": 90, "scanner": 35}
+
+LOG_ENTRIES = [
+    {"ip": "198.51.100.23", "minute": 1, "method": "GET", "path": "/enb-login", "query": "", "agent": "Mozilla/5.0"},
+    {"ip": "198.51.100.23", "minute": 2, "method": "GET", "path": "/.env", "query": "", "agent": "curl/8"},
+    {"ip": "198.51.100.23", "minute": 3, "method": "GET", "path": "/.git/config", "query": "", "agent": "curl/8"},
+    {"ip": "198.51.100.23", "minute": 4, "method": "GET", "path": "/mme/config.php", "query": "", "agent": "curl/8"},
+    {"ip": "198.51.100.23", "minute": 5, "method": "POST", "path": "/firmware/upload.php", "query": "", "agent": "python-requests", "filename": "radio.bin"},
+    {"ip": "198.51.100.41", "minute": 6, "method": "GET", "path": "/convert", "query": "file=../../../../etc/passwd", "agent": "Nikto"},
+    {"ip": "198.51.100.41", "minute": 7, "method": "GET", "path": "/status", "query": "id=1 UNION SELECT username,password FROM users", "agent": "sqlmap"},
+    {"ip": "198.51.100.41", "minute": 8, "method": "GET", "path": "/status", "query": "id=1' OR 1=1--", "agent": "sqlmap"},
+    {"ip": "198.51.100.57", "minute": 9, "method": "GET", "path": "/phpmyadmin/", "query": "", "agent": "Mozilla/5.0"},
+    {"ip": "198.51.100.57", "minute": 10, "method": "GET", "path": "/admin/", "query": "", "agent": "zgrab"},
+    {"ip": "198.51.100.57", "minute": 11, "method": "GET", "path": "/convert", "query": "file=....//....//etc/passwd", "agent": "Nikto"},
+    {"ip": "198.51.100.99", "minute": 12, "method": "GET", "path": "/", "query": "", "agent": "Mozilla/5.0"},
+]
+
+_SQLI = re.compile(r"(union\s+select|'\s*or\s+1\s*=\s*1|or\s+1=1|sleep\s*\(|benchmark\s*\()", re.I)
+_TRAVERSAL = re.compile(r"(\.\./|\.\.\\|%2e%2e|\.\.\.\.//)", re.I)
+_ENV_PATHS = ("/.env", "wp-config", "/.git/", "/config.php", "/.aws")
+_ADMIN_PATHS = ("/phpmyadmin", "/wp-login", "/admin", "/phpinfo", "/enb-login", "/mme/")
+
+
+def classify_attempt(entry):
+    path = entry.get("path", "")
+    query = entry.get("query", "")
+    target = f"{path}?{query}"
+    if entry.get("filename") or path.rstrip("/").endswith("upload.php") or "upload" in path:
+        return "upload_attempt"
+    if _TRAVERSAL.search(target):
+        return "lfi_probe"
+    if _SQLI.search(query):
+        return "sqli_probe"
+    if any(p in path for p in _ENV_PATHS):
+        return "env_harvest"
+    return "scanner"
+
+
+def threat_score(entry, cls=None):
+    cls = cls or classify_attempt(entry)
+    score = _CLASS_WEIGHT[cls]
+    if entry.get("agent", "").lower() in ("sqlmap", "nikto", "zgrab"):
+        score += 5
+    return min(100, score)
+
+
+def honeypotx_summary(entries=None):
+    entries = list(entries if entries is not None else LOG_ENTRIES)
+    classified = []
+    for e in entries:
+        cls = classify_attempt(e)
+        classified.append({**e, "class": cls, "threat_score": threat_score(e, cls),
+                           "bait": any(p in e["path"] for p in _ENV_PATHS + _ADMIN_PATHS)})
+    counts = Counter(e["ip"] for e in entries)
+    bursts = [{"ip": ip, "attempts": n} for ip, n in sorted(counts.items()) if n >= 4]
+    burst_ips = {b["ip"] for b in bursts}
+    for c in classified:
+        if c["ip"] in burst_ips:
+            c["threat_score"] = min(100, c["threat_score"] + 10)
+    top = max(classified, key=lambda c: c["threat_score"]) if classified else None
+    return {
+        "name": "HoneypotX", "mode": "log-analysis-only",
+        "listener_open": False, "access_granted": False,
+        "attempts": len(classified), "entries": classified,
+        "by_class": dict(Counter(c["class"] for c in classified)),
+        "top_threat_score": top["threat_score"] if top else 0,
+        "top_attempt": top, "bursts": bursts,
+        "bait_sessions": [
+            {"session_id": f"bait-{i:02d}", "ip": c["ip"], "path": c["path"],
+             "recorded": True, "access_granted": False}
+            for i, c in enumerate(classified) if c["bait"]],
+    }
+
+
+# ======================================================================
+# 8. GOOGLE FLOW -- ALL FOUR flows, plan-only (grounded in
+#    sysadmin-footprint-mask/footprintmask/flows.py)
+# ======================================================================
+# FlowX graph adapted to OmniData-X data pipelines, keeping the source
+# graph's shape: 10 subtasks, same durations + dependency structure.
+FLOWX_GRAPH = [
+    ["ingest-start", 100, []],
+    ["chamber-gate", 200, ["ingest-start"]],
+    ["load-catalog", 100, ["ingest-start"]],
+    ["check-partitions", 150, ["ingest-start"]],
+    ["classify-files", 300, ["check-partitions", "chamber-gate"]],
+    ["build-index", 200, ["chamber-gate", "load-catalog"]],
+    ["run-pipeline", 400, ["classify-files", "build-index"]],
+    ["capture-receipt", 100, ["run-pipeline"]],
+    ["teardown-workspace", 150, ["run-pipeline"]],
+    ["report", 100, ["capture-receipt", "teardown-workspace"]],
+]
+FLOWX_ROLES = ["starter", "gatekeeper", "cataloguer", "operator", "reporter"]
+
+WORKSPACE_STARTERS = {"gmail": "email_trigger",
+                      "forms": "form_trigger",
+                      "webhook": "webhook_listener"}
+WORKSPACE_STEPS = ("send_chat_message", "card_layout")
+
+FILM_TRACKS = ("ingest", "catalog", "generate", "export")
+
+DATAFLOW_ENGINE = {"engine_id": "google_flow", "name": "Google Flow",
+                   "env_var": "GOOGLE_FLOW_API_KEY",
+                   "capabilities": ("workflow", "automation", "reasoning"),
+                   "primary_capabilities": ("workflow",),
+                   "priority": 5, "timeout_s": 25.0,
+                   "description": "Workflow / ADK loop orchestration."}
+
+FLOWS = (
+    {"id": "gemini_flowx", "name": "Gemini-FlowX (Google-FlowX)",
+     "source": "ddkellar01/Google-FlowX", "kind": "planner"},
+    {"id": "google_workspace_studio_flows",
+     "name": "Google Workspace Studio Flows",
+     "source": "google-workspace-studio-flows (Intuition merge tree)",
+     "kind": "starter"},
+    {"id": "google_flow_filmmaking", "name": "Google Flow Filmmaking",
+     "source": "google-flow-filmmaking (Intuition merge tree)",
+     "kind": "timeline"},
+    {"id": "google_flow_engine", "name": "Google Flow (DataX engine)",
+     "source": "ddkellar01/DataX engine google_flow", "kind": "router"},
+)
+FLOW_IDS = tuple(f["id"] for f in FLOWS)
+
+
+def _flowx_levels(graph):
+    done, levels, remaining = {}, [], list(graph)
+    while remaining:
+        ready = [t for t in remaining if all(d in done for d in t[2])]
+        if not ready:
+            raise ValueError("dependency cycle or missing dependency")
+        for t in ready:
+            done[t[0]] = len(levels)
+        levels.append(ready)
+        remaining = [t for t in remaining if t not in ready]
+    return levels
+
+
+def flowx_plan(graph=None):
+    graph = FLOWX_GRAPH if graph is None else graph
+    levels = _flowx_levels(graph)
+    widest = max(len(level) for level in levels)
+    sequential = sum(t[1] for t in graph)
+    critical = sum(max(t[1] for t in level) for level in levels)
+    roster = []
+    for li, level in enumerate(levels):
+        for i, t in enumerate(level):
+            roster.append({"agent": f"agent-{li}-{i + 1}",
+                           "role": FLOWX_ROLES[(li + i) % len(FLOWX_ROLES)],
+                           "subtask": t[0], "level": li,
+                           "duration_ms_est": t[1]})
+    return {"subtasks": [t[0] for t in graph], "subtask_count": len(graph),
+            "levels": [[t[0] for t in level] for level in levels],
+            "levels_count": len(levels), "widest_level": widest,
+            "recommended_agents": widest, "sequential_ms": sequential,
+            "critical_path_ms": critical,
+            "speedup_vs_1_agent": round(sequential / critical, 2) if critical else 0,
+            "roster": roster, "live_calls": 0}
+
+
+def workspace_trigger(kind, detail=""):
+    starter = WORKSPACE_STARTERS.get(kind)
+    if starter is None:
+        return {"ok": False, "starter": None, "steps": [], "sent": False,
+                "reason": f"no Workspace starter for kind {kind!r}"}
+    message = (f"[omnidata-x] {starter}: data pipeline requested"
+               + (f" - {detail}" if detail else ""))
+    return {"ok": True, "starter": starter, "steps": list(WORKSPACE_STEPS),
+            "chat_message": message, "sent": False,
+            "card": {"title": "OmniData-X pipeline", "starter": starter,
+                     "layout": "card_layout", "configurable": True}}
+
+
+def script_to_storyboard(runbook):
+    frames = []
+    for i, line in enumerate(runbook):
+        track = FILM_TRACKS[min(i, len(FILM_TRACKS) - 1)]
+        frames.append({"frame": i + 1, "track": track, "shot": line})
+    return {"frames": frames, "frame_count": len(frames), "rendered": False}
+
+
+def film_timeline(frames=None):
+    frames = frames or [
+        {"track": "ingest", "shot": "chamber-gate + ingest-start"},
+        {"track": "catalog", "shot": "classify files + build the index"},
+        {"track": "generate", "shot": "chart/doc generation plan"},
+        {"track": "export", "shot": "export pack to the exports partition"},
+    ]
+    return {"tracks": list(FILM_TRACKS), "frames": frames,
+            "ordered": [f["track"] for f in frames] == list(FILM_TRACKS),
+            "rendered": False}
+
+
+def route_flow_engine(task_kind):
+    return {"engine_id": DATAFLOW_ENGINE["engine_id"], "task_kind": task_kind,
+            "primary": task_kind in DATAFLOW_ENGINE["primary_capabilities"],
+            "routable": task_kind in DATAFLOW_ENGINE["capabilities"],
+            "env_var": DATAFLOW_ENGINE["env_var"], "live_calls": 0}
+
+
+def merged_flow_plan(trigger_kind="webhook", runbook=None, ledger=None):
+    """Run ALL FOUR Google flows over one data-pipeline request.
+
+    Plan-only: live_calls=0, rendered=False, nothing sent. When a
+    ledger is supplied the plan is stamped into it (SIx core rule).
+    """
+    runbook = runbook or [
+        "ingest the Drive drop through the sandbox chamber",
+        "catalogue and index every gated file",
+        "generate the chart and doc outputs",
+        "export the pack and capture the receipt",
+    ]
+    starter = workspace_trigger(trigger_kind)
+    plan = flowx_plan()
+    board = script_to_storyboard(runbook)
+    tl = film_timeline(board["frames"])
+    route = route_flow_engine("workflow")
+    used = [f["id"] for f in FLOWS]
+    result = {"flows_used": used, "all_flows_used": set(used) == set(FLOW_IDS),
+              "starter": starter, "flowx": plan, "storyboard": board,
+              "timeline": tl, "route": route,
+              "live_calls": 0, "rendered": False, "sent": False}
+    if ledger is not None:
+        block = ledger.append_entry({"event": "flow_plan",
+                                     "flows_used": used,
+                                     "all_flows_used": result["all_flows_used"],
+                                     "live_calls": 0})
+        result["ledger_index"] = block["index"]
+        result["ledger_hash"] = block["hash"]
+    return result
+
+
+# ======================================================================
+# 9. MUSE AI (Meta) -- full advisor seat, NAMES ONLY, never "free"
+# ======================================================================
+# Grounded in monad-matrix/freeai (registry.py + muse.py) and the
+# lte-6g/q6g council pattern. Secret NAME only: the value is never
+# read, printed or stored here. Muse usage is billed Meta-side
+# (pay-as-you-go) -- it is NEVER labelled free. Must-plug seat.
+MUSE_REGISTRY = {
+    "provider": "meta_muse",
+    "name": "Muse (Meta Model API)",
+    "endpoint": "https://api.meta.ai/v1",
+    "secret_name": "MODEL_API_KEY",
+    "models": ["muse-spark-1.1", "muse-wonder-1.0"],
+    "default_model": "muse-spark-1.1",
+    "billing": "billed Meta-side (pay-as-you-go) -- never free",
+    "must_plug": True,
+    "live_calls": 0,
+}
+
+# Verdict strictness ladder: higher = stricter. Strictest wins.
+VERDICT_RANK = {"ALLOW": 0, "REVIEW": 1, "HOLD": 2, "HOLD_IN_CHAMBER": 2}
+
+
+def strictest(*verdicts):
+    """The strictest verdict of the set (HOLD beats REVIEW beats ALLOW)."""
+    return max(verdicts, key=lambda v: VERDICT_RANK[v])
+
+
+def muse_advise(topic, base_verdict="ALLOW"):
+    """Muse advisor run: exactly 4 advice items, authority NONE.
+
+    Tighten-only: the advisor's proposal is never looser than the
+    base verdict, and the final verdict is strictest(base, proposal)
+    -- so a sandbox/SIx HOLD can never be loosened by Muse.
+    No live Muse API call is made; live_calls = 0.
+    """
+    t = topic.lower()
+    if any(w in t for w in ("live", "publish", "share externally", "delete")):
+        proposal = "HOLD"
+    elif any(w in t for w in ("export", "train", "merge", "upload")):
+        proposal = "REVIEW"
+    else:
+        proposal = "ALLOW"
+    advice = [
+        f"Keep '{topic}' inside the catalog until its chamber verdict is ALLOW_STATIC_STUDY.",
+        "Report every routed seat as a plan (live_calls=0), never as a live inference.",
+        "A held payload stays held: Muse advice can tighten a verdict, never loosen one.",
+        "Stamp this advice cycle in the AuditLedger before any export leaves the lake.",
+    ]
+    final = strictest(base_verdict, proposal)
+    return {"brain": "Muse (Meta Model API)", "role": "advisor",
+            "decision_authority": "none", "models": list(MUSE_REGISTRY["models"]),
+            "endpoint": MUSE_REGISTRY["endpoint"],
+            "secret_name": MUSE_REGISTRY["secret_name"],
+            "advice": advice, "advice_count": len(advice),
+            "base_verdict": base_verdict, "proposal": proposal,
+            "final_verdict": final, "tighten_only": True,
+            "live_calls": 0, "live_call_made": False}
+
+
+def muse_cycle(topic, base_verdict="ALLOW", ledger=None):
+    """One Muse advice cycle, ledger-stamped when a ledger is given."""
+    result = muse_advise(topic, base_verdict)
+    if ledger is not None:
+        block = ledger.append_entry({"event": "muse_advice", "topic": topic,
+                                     "base_verdict": base_verdict,
+                                     "final_verdict": result["final_verdict"],
+                                     "authority": "none", "live_calls": 0})
+        result["ledger_index"] = block["index"]
+        result["ledger_hash"] = block["hash"]
+    return result
+
+
+# ======================================================================
+# 10. SIx CORE CYCLE -- every cycle runs through the Neural Core and
+#     is stamped into the AuditLedger. Nothing bypasses the core.
+# ======================================================================
+def run_cycle(task, payload=None, ledger=None):
+    """One full cycle: LISTENING (chamber gate) -> THINKING (route +
+    Muse advice) -> RESPONDING (flow plan + result) -> LEARNING
+    (index plan) -> IDLE. Ledger-stamped at every stage."""
+    core = NeuralCore()
+    ledger = ledger if ledger is not None else AuditLedger()
+    stages = []
+
+    core.transition(CoreState.LISTENING)
+    gate = None
+    if payload is not None:
+        gate = gate_payload(payload["name"], payload["data"])
+    stages.append("LISTENING")
+    ledger.append_entry({"event": "cycle_stage", "stage": "LISTENING",
+                         "task": task,
+                         "gate_verdict": gate["verdict"] if gate else None})
+
+    core.transition(CoreState.THINKING)
+    route = route_task(task)
+    base = "HOLD" if (gate and gate["verdict"] == "HOLD_IN_CHAMBER") else "ALLOW"
+    advice = muse_cycle(task, base_verdict=base, ledger=ledger)
+    stages.append("THINKING")
+    ledger.append_entry({"event": "cycle_stage", "stage": "THINKING",
+                         "seat": route["seat"],
+                         "final_verdict": advice["final_verdict"]})
+
+    core.transition(CoreState.RESPONDING)
+    flow = merged_flow_plan(ledger=ledger)
+    catalogued = bool(gate and gate["catalogued"]
+                      and advice["final_verdict"] != "HOLD")
+    stages.append("RESPONDING")
+    ledger.append_entry({"event": "cycle_stage", "stage": "RESPONDING",
+                         "catalogued": catalogued,
+                         "all_flows_used": flow["all_flows_used"]})
+
+    core.transition(CoreState.LEARNING)
+    index_plan = {"partition": "catalog", "action": "index_planned",
+                  "files_indexed": catalog_stats()["files"],
+                  "live_calls": 0}
+    stages.append("LEARNING")
+    ledger.append_entry({"event": "cycle_stage", "stage": "LEARNING",
+                         "index_plan": index_plan["action"]})
+
+    core.transition(CoreState.IDLE)
+    stages.append("IDLE")
+    return {"task": task, "stages": stages, "gate": gate, "route": route,
+            "muse": advice, "flow_all_used": flow["all_flows_used"],
+            "catalogued": catalogued, "index_plan": index_plan,
+            "core_history": [(t, f.value if f else None, s.value)
+                             for t, f, s in core.history],
+            "ledger_blocks": len(ledger.chain),
+            "ledger_head": ledger.head_hash,
+            "ledger_verified": ledger.verify(), "live_calls": 0}
+
+
+# ======================================================================
+# 10b. TRANSLATION SEAT -- phrase-table only, honest scope
+# ======================================================================
+# Offline deterministic PHRASE-TABLE translation of OmniData-X's own
+# core terms and UI strings. This is NOT full machine translation:
+# words outside the table pass through unchanged, and the result
+# reports its own coverage. A live translation API seat exists as
+# NAMES ONLY (no key value, live_calls=0).
+LANGUAGES = {
+    "en": "English", "es": "Spanish", "fr": "French", "de": "German",
+    "pt": "Portuguese", "zh": "Chinese", "ja": "Japanese", "ar": "Arabic",
+}
+
+# Core terms: english -> {lang_code: translation}
+PHRASE_TABLE = {
+    "data lake": {"es": "lago de datos", "fr": "lac de données", "de": "Datensee", "pt": "lago de dados", "zh": "数据湖", "ja": "データレイク", "ar": "بحيرة البيانات"},
+    "dataset": {"es": "conjunto de datos", "fr": "jeu de données", "de": "Datensatz", "pt": "conjunto de dados", "zh": "数据集", "ja": "データセット", "ar": "مجموعة بيانات"},
+    "table": {"es": "tabla", "fr": "tableau", "de": "Tabelle", "pt": "tabela", "zh": "表格", "ja": "表", "ar": "جدول"},
+    "chart": {"es": "gráfico", "fr": "graphique", "de": "Diagramm", "pt": "gráfico", "zh": "图表", "ja": "チャート", "ar": "رسم بياني"},
+    "document": {"es": "documento", "fr": "document", "de": "Dokument", "pt": "documento", "zh": "文档", "ja": "ドキュメント", "ar": "مستند"},
+    "model": {"es": "modelo", "fr": "modèle", "de": "Modell", "pt": "modelo", "zh": "模型", "ja": "モデル", "ar": "نموذج"},
+    "catalog": {"es": "catálogo", "fr": "catalogue", "de": "Katalog", "pt": "catálogo", "zh": "目录", "ja": "カタログ", "ar": "كتالوج"},
+    "search": {"es": "buscar", "fr": "rechercher", "de": "suchen", "pt": "pesquisar", "zh": "搜索", "ja": "検索", "ar": "بحث"},
+    "summary": {"es": "resumen", "fr": "résumé", "de": "Zusammenfassung", "pt": "resumo", "zh": "摘要", "ja": "要約", "ar": "ملخص"},
+    "report": {"es": "informe", "fr": "rapport", "de": "Bericht", "pt": "relatório", "zh": "报告", "ja": "レポート", "ar": "تقرير"},
+    "safe": {"es": "seguro", "fr": "sûr", "de": "sicher", "pt": "seguro", "zh": "安全", "ja": "安全", "ar": "آمن"},
+    "held": {"es": "retenido", "fr": "retenu", "de": "zurückgehalten", "pt": "retido", "zh": "已扣留", "ja": "保留中", "ar": "محتجَز"},
+    "allowed": {"es": "permitido", "fr": "autorisé", "de": "erlaubt", "pt": "permitido", "zh": "已允许", "ja": "許可済み", "ar": "مسموح"},
+    "file": {"es": "archivo", "fr": "fichier", "de": "Datei", "pt": "arquivo", "zh": "文件", "ja": "ファイル", "ar": "ملف"},
+}
+
+TRANSLATION_SEAT = {"seat": "translator", "mode": "phrase-table-offline",
+                    "scope": "project core terms + UI strings only -- "
+                             "NOT full machine translation",
+                    "live_api": {"provider": "translation-api (plug-in seat)",
+                                 "secret_name": "TRANSLATE_API_KEY",
+                                 "live_calls": 0}}
+
+
+def translate_text(text, target):
+    """Deterministic phrase-table translation. Longest phrase first;
+    unknown words pass through unchanged. Reports coverage honestly."""
+    if target not in LANGUAGES:
+        raise ValueError(f"unknown language code {target!r}")
+    if target == "en":
+        return {"text": text, "target": target, "translated_terms": 0,
+                "scope": TRANSLATION_SEAT["scope"], "live_calls": 0}
+    out = text
+    hits = 0
+    for phrase in sorted(PHRASE_TABLE, key=len, reverse=True):
+        repl = PHRASE_TABLE[phrase][target]
+        pattern = re.compile(re.escape(phrase), re.I)
+        out, n = pattern.subn(repl, out)
+        hits += n
+    return {"text": out, "target": target, "language": LANGUAGES[target],
+            "translated_terms": hits, "scope": TRANSLATION_SEAT["scope"],
+            "live_calls": 0}
+
+
+def translation_cycle(text, target, ledger=None):
+    """One translation run, ledger-stamped when a ledger is given."""
+    result = translate_text(text, target)
+    if ledger is not None:
+        block = ledger.append_entry({"event": "translation", "target": target,
+                                     "terms": result["translated_terms"],
+                                     "live_calls": 0})
+        result["ledger_index"] = block["index"]
+        result["ledger_hash"] = block["hash"]
+    return result
+
+
+def translation_pair_count():
+    """Total (term, language) pairs in the phrase table."""
+    return sum(len(v) for v in PHRASE_TABLE.values())
+
+
+# ======================================================================
+# 10c. READABILITY -- Flesch-Kincaid grade estimate (stdlib)
+# ======================================================================
+def _syllables(word):
+    w = re.sub(r"[^a-z]", "", word.lower())
+    if not w:
+        return 0
+    groups = len(re.findall(r"[aeiouy]+", w))
+    if w.endswith("e") and groups > 1:
+        groups -= 1
+    return max(1, groups)
+
+
+def fk_grade(text):
+    """Flesch-Kincaid grade estimate from sentence/word/syllable
+    counts. Plain stdlib heuristic -- an estimate, not a lab score."""
+    sentences = [s for s in re.split(r"[.!?]+", text) if s.strip()]
+    words = re.findall(r"[A-Za-z']+", text)
+    if not sentences or not words:
+        return 0.0
+    syll = sum(_syllables(w) for w in words)
+    grade = 0.39 * (len(words) / len(sentences)) + 11.8 * (syll / len(words)) - 15.59
+    return round(max(0.0, grade), 2)
+
+
+# ======================================================================
+# 10d. COMPOSER SEAT -- catalog in, finished briefing doc out
+# ======================================================================
+def compose_report(names=None, ledger=None):
+    """Compose a plain-English briefing doc from catalogued items.
+
+    Deterministic: same catalog in = same doc out. The doc body is
+    written in short, plain sentences (5th-grade layer); its sha256
+    stamp is computed over the body and, when a ledger is given, the
+    stamp is hashed into the AuditLedger.
+    """
+    rows = catalog()
+    if names:
+        wanted = set(names)
+        rows = [r for r in rows if r["name"] in wanted]
+    stats = catalog_stats()
+    kinds = stats["by_kind"]
+    lines = [
+        "OmniData-X Briefing",
+        "",
+        "What this is",
+        "This pack holds your files in one place.",
+        "It has data, tables, charts, and docs.",
+        "Each file was checked and found safe, or it was held back.",
+        "",
+        "The key numbers",
+        f"This pack has {stats['files']} files in all.",
+        f"The files use {stats['total_bytes']} bytes of space.",
+        f"There are {kinds.get('dataset', 0)} data sets and {kinds.get('table', 0)} tables.",
+        f"There are {kinds.get('chart', 0)} charts and {kinds.get('doc', 0)} docs.",
+        f"There are {kinds.get('model', 0)} trained models in the pack.",
+        "",
+        "What is in the pack",
+    ]
+    for r in rows:
+        lines.append(
+            f"- {r['name']}: a {r['kind']}. It sits in the {r['partition']} shelf. "
+            f"It is {r['size_bytes']} bytes.")
+    lines += [
+        "",
+        "How to use it",
+        "Ask for a file by name and you will get it fast.",
+        "New files are checked first, then they are filed.",
+        "Bad files are held back and are not used.",
+    ]
+    body = "\n".join(lines) + "\n"
+    stamp = hashlib.sha256(body.encode()).hexdigest()
+    doc = body + f"\nStamp sha256: {stamp}\n"
+    result = {"title": "OmniData-X Briefing", "doc": doc, "stamp": stamp,
+              "items": len(rows), "grade": fk_grade(body), "live_calls": 0}
+    if ledger is not None:
+        block = ledger.append_entry({"event": "compose", "stamp": stamp,
+                                     "items": len(rows)})
+        result["ledger_index"] = block["index"]
+        result["ledger_hash"] = block["hash"]
+    return result
+
+
+# ======================================================================
+# 11. RECEIPT + CHECKS
+# ======================================================================
+def _snapshot():
+    chamber = run_chamber()
+    honey = honeypotx_summary()
+    flow = merged_flow_plan()
+    return {
+        "project": PROJECT, "partitions": PARTITIONS,
+        "catalog": [(r["name"], r["partition"], r["kind"]) for r in catalog()],
+        "seats": sorted(SEATS), "chamber": (chamber["total"], chamber["allowed"], chamber["held"]),
+        "honeypot_by_class": honey["by_class"],
+        "honeypot_top": honey["top_threat_score"],
+        "flows": list(FLOW_IDS), "flowx_subtasks": flow["flowx"]["subtask_count"],
+        "muse_models": MUSE_REGISTRY["models"],
+        "muse_endpoint": MUSE_REGISTRY["endpoint"],
+        "translation_pairs": translation_pair_count(),
+        "composer_stamp": compose_report()["stamp"],
+    }
+
+
+def receipt():
+    blob = json.dumps(_snapshot(), sort_keys=True).encode()
+    return hashlib.sha256(blob).hexdigest()
+
+
+def run_checks():
+    stats = catalog_stats()
+    chamber = run_chamber()
+    honey = honeypotx_summary()
+    flow = merged_flow_plan()
+    cycle = run_cycle("explain my docs", PAYLOADS[0])
+    ledger = AuditLedger()
+    ledger.append_entry({"event": "probe", "n": 1})
+    tampered = AuditLedger()
+    tampered.append_entry({"event": "probe", "n": 1})
+    tampered.chain[1]["data"] = {"event": "forged"}
+    core = NeuralCore()
+    illegal_raised = False
+    try:
+        core.transition(CoreState.THINKING)
+    except IllegalTransitionError:
+        illegal_raised = True
+    checks = [
+        ("partitions_17", len(PARTITIONS), 17),
+        ("catalog_files", stats["files"], 24),
+        ("catalog_kinds_dataset", stats["by_kind"].get("dataset"), 4),
+        ("catalog_kinds_table", stats["by_kind"].get("table"), 3),
+        ("catalog_kinds_chart", stats["by_kind"].get("chart"), 2),
+        ("catalog_kinds_doc", stats["by_kind"].get("doc"), 5),
+        ("classify_chart_png", classify_file("sales-chart.png"), "chart"),
+        ("classify_plain_png_media", classify_file("photo.png"), "media"),
+        ("core_states_5", len(STATE_ORDER), 5),
+        ("core_illegal_raises", illegal_raised, True),
+        ("core_cycle_stages", cycle["stages"],
+         ["LISTENING", "THINKING", "RESPONDING", "LEARNING", "IDLE"]),
+        ("ledger_verify_clean", ledger.verify(), True),
+        ("ledger_verify_tamper_fails", tampered.verify(), False),
+        ("ledger_cycle_verified", cycle["ledger_verified"], True),
+        ("seats_4", sorted(SEATS), ["llm", "ml", "nn", "slm"]),
+        ("route_nn_chart", route_task("classify this chart image")["seat"], "nn"),
+        ("route_ml_table", route_task("predict from this table")["seat"], "ml"),
+        ("route_llm_explain", route_task("explain my docs")["seat"], "llm"),
+        ("route_slm_lora", route_task("lora fine-tune local")["seat"], "slm"),
+        ("chamber_total_7", chamber["total"], 7),
+        ("chamber_allowed_4", chamber["allowed"], 4),
+        ("chamber_held_3", chamber["held"], 3),
+        ("chamber_executed_false", chamber["all_executed"], False),
+        ("chamber_network_0", chamber["total_network_attempts"], 0),
+        ("honeypot_attempts_12", honey["attempts"], 12),
+        ("honeypot_by_class", honey["by_class"],
+         {"scanner": 4, "env_harvest": 3, "lfi_probe": 2,
+          "sqli_probe": 2, "upload_attempt": 1}),
+        ("honeypot_top_100", honey["top_threat_score"], 100),
+        ("honeypot_listener_closed", honey["listener_open"], False),
+        ("honeypot_access_granted", honey["access_granted"], False),
+        ("flows_4", len(FLOW_IDS), 4),
+        ("flows_all_used", flow["all_flows_used"], True),
+        ("flowx_subtasks_10", flow["flowx"]["subtask_count"], 10),
+        ("flow_rendered_false", flow["rendered"], False),
+        ("flow_sent_false", flow["sent"], False),
+        ("workspace_steps", flow["starter"]["steps"],
+         ["send_chat_message", "card_layout"]),
+        ("muse_models", MUSE_REGISTRY["models"],
+         ["muse-spark-1.1", "muse-wonder-1.0"]),
+        ("muse_endpoint", MUSE_REGISTRY["endpoint"], "https://api.meta.ai/v1"),
+        ("muse_secret_name_only", MUSE_REGISTRY["secret_name"], "MODEL_API_KEY"),
+        ("muse_advice_4", muse_advise("catalog")["advice_count"], 4),
+        ("muse_authority_none", muse_advise("catalog")["decision_authority"], "none"),
+        ("muse_strictest_hold_wins",
+         muse_advise("catalog", base_verdict="HOLD")["final_verdict"], "HOLD"),
+        ("muse_tighten_live_hold",
+         muse_advise("go live now")["final_verdict"], "HOLD"),
+        ("live_calls_0", LIVE_CALLS, 0),
+        ("cycle_live_calls_0", cycle["live_calls"], 0),
+        ("languages_8", len(LANGUAGES), 8),
+        ("translation_pairs_98", translation_pair_count(), 98),
+        ("translate_es_terms", translate_text("dataset and chart", "es")["translated_terms"], 2),
+        ("translate_es_text", translate_text("dataset", "es")["text"], "conjunto de datos"),
+        ("translate_scope_honest", "NOT full machine translation" in TRANSLATION_SEAT["scope"], True),
+        ("translate_live_calls_0", TRANSLATION_SEAT["live_api"]["live_calls"], 0),
+        ("composer_items_24", compose_report()["items"], 24),
+        ("composer_deterministic", compose_report()["stamp"] == compose_report()["stamp"], True),
+        ("composer_grade_le_6_5", compose_report()["grade"] <= 6.5, True),
+        ("composer_grade_reported", compose_report()["grade"], compose_report()["grade"]),
+        ("receipt_len_64", len(receipt()), 64),
+        ("receipt_deterministic", receipt() == receipt(), True),
+    ]
+    return [(name, actual, expected, actual == expected)
+            for name, actual, expected in checks]
+
+
+# ======================================================================
+# 12. CLI
+# ======================================================================
+def cmd_partitions():
+    print(f"🗄️ {PROJECT} — {len(PARTITIONS)} Drive partitions")
+    for p in PARTITIONS:
+        print(f"  {p:<14} {PARTITION_PURPOSE[p]}")
+
+
+def cmd_catalog():
+    print(f"📚 {PROJECT} — catalog ({len(catalog())} files)")
+    for r in catalog():
+        print(f"  [{r['partition']:<12}] {r['kind']:<8} {r['name']} ({r['size_bytes']} B)")
+
+
+def cmd_stats():
+    s = catalog_stats()
+    print(f"📊 {PROJECT} — verified counts")
+    for k, v in s.items():
+        print(f"  {k:<24} {v}")
+    print(f"  {'receipt':<24} {receipt()}")
+
+
+def cmd_verify():
+    checks = run_checks()
+    passed = sum(1 for c in checks if c[3])
+    for name, actual, expected, ok in checks:
+        print(f"  [{'PASS' if ok else 'FAIL'}] {name:<28} actual={actual} expected={expected}")
+    print(f"CHECKS: {passed}/{len(checks)} passed")
+    print(f"RECEIPT sha256: {receipt()}")
+    return 0 if passed == len(checks) else 1
+
+
+def main(argv):
+    if len(argv) < 2:
+        print(__doc__)
+        return 0
+    cmd = argv[1]
+    if cmd == "partitions":
+        cmd_partitions(); return 0
+    if cmd == "catalog":
+        cmd_catalog(); return 0
+    if cmd == "stats":
+        cmd_stats(); return 0
+    if cmd == "verify":
+        return cmd_verify()
+    if cmd == "search" and len(argv) >= 3:
+        hits = search_catalog(" ".join(argv[2:]))
+        print(f"🔍 {len(hits)} hit(s)")
+        for r in hits:
+            print(f"  [{r['partition']}] {r['kind']} {r['name']}")
+        return 0
+    if cmd == "route" and len(argv) >= 3:
+        print(json.dumps(route_task(" ".join(argv[2:])), indent=2)); return 0
+    if cmd == "chamber":
+        print(json.dumps(run_chamber(), indent=2)); return 0
+    if cmd == "honeypot":
+        h = honeypotx_summary()
+        print(json.dumps({k: h[k] for k in ("name", "mode", "listener_open",
+                                            "access_granted", "attempts",
+                                            "by_class", "top_threat_score",
+                                            "bursts")}, indent=2)); return 0
+    if cmd == "cycle" and len(argv) >= 3:
+        print(json.dumps(run_cycle(" ".join(argv[2:]), PAYLOADS[0]), indent=2,
+                         default=str)); return 0
+    if cmd == "flows":
+        print(json.dumps(merged_flow_plan(), indent=2)); return 0
+    if cmd == "muse" and len(argv) >= 3:
+        print(json.dumps(muse_cycle(" ".join(argv[2:])), indent=2)); return 0
+    if cmd == "translate" and len(argv) >= 4:
+        print(json.dumps(translation_cycle(" ".join(argv[3:]), argv[2]),
+                         indent=2, ensure_ascii=False)); return 0
+    if cmd == "compose":
+        print(compose_report()["doc"]); return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

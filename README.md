@@ -1,1 +1,289 @@
-# OmniData-X
+# 🌌 OmniData-X
+
+![OmniData-X cover](assets/cover.png)
+
+> 🗄️ **OmniData-X by Darion Kellar** — your Google Drives (datasets, tables, charts, docs & more) turned into one linked SLM / LLM / NN / ML cloud: catalogued as a data lake 🗄️, gated by the sandbox-api chamber 🔒, guarded by HoneypotX 🍯, routed by an ML-cloud router 🧭, advised by Muse AI (Meta) 🧠 — and run, every cycle, through the **SIx Neural Core** ⚛️ with a hash-chained AuditLedger ⛓️.
+>
+> ⚠️ **Honest labels:** one-file pure-stdlib engine, offline, deterministic. All model seats are **registry / plan seats** — `live_calls = 0`, no live inference is faked. Google Flow plans are plan-only (`rendered = False`, nothing sent). HoneypotX is **log-analysis only** — no listener is ever opened.
+
+---
+
+## 🧰 Updated Tech Stack Badges
+
+### 🏗️ Core Languages & Systems
+
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![Pure Stdlib](https://img.shields.io/badge/Pure-Stdlib_only-3776AB?logo=python&logoColor=white)
+![JSON](https://img.shields.io/badge/JSON-Catalog-000000?logo=json&logoColor=white)
+![YAML](https://img.shields.io/badge/YAML-Configs-CB171E?logo=yaml&logoColor=white)
+![Markdown](https://img.shields.io/badge/Markdown-Docs-000000?logo=markdown&logoColor=white)
+
+### ⛓️ Web3 & Infrastructure
+
+🚫 **None.** OmniData-X has no blockchain, token, wallet or Web3 component — and claims none.
+
+### 💻 Platform Support & Hardware
+
+![Linux](https://img.shields.io/badge/Linux-Supported-FCC624?logo=linux&logoColor=black)
+![Google Colab](https://img.shields.io/badge/Google_Colab-Compute-F9AB00?logo=googlecolab&logoColor=white)
+![Google Drive](https://img.shields.io/badge/Google_Drive-Data_Lake-34A853?logo=googledrive&logoColor=white)
+
+### ⚡ Low-Level & Performance
+
+![SHA-256](https://img.shields.io/badge/SHA--256-Ledger-4B275F)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+
+### 🛠️ DevOps & Build Tools
+
+![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)
+![pytest](https://img.shields.io/badge/pytest-Tests-0A9EDC?logo=pytest&logoColor=white)
+![GitHub](https://img.shields.io/badge/GitHub-Repos-181717?logo=github&logoColor=white)
+[![CI](https://img.shields.io/badge/CI-GitHub_Actions-2088FF?logo=githubactions&logoColor=white)](https://github.com/kimanicollier44-cmyk/OmniData-X/actions/workflows/ci.yml)
+[![Docker Publish](https://img.shields.io/badge/Docker_Publish-GitHub_Actions-2088FF?logo=githubactions&logoColor=white)](https://github.com/kimanicollier44-cmyk/OmniData-X/actions/workflows/docker-publish.yml)
+
+> ℹ️ The two workflow badges above are **static shields** linked to the real `kimanicollier44-cmyk/OmniData-X` Actions pages. A live `badge.svg` would **404 until the workflows are pasted into the repo and run** — so no live workflow badge is claimed here.
+
+### ☁️ Cloud Providers
+
+![Google Drive](https://img.shields.io/badge/Google_Drive-Data_Lake-34A853?logo=googledrive&logoColor=white)
+![Google Gemini](https://img.shields.io/badge/Google_Gemini-Flow-8E75B2?logo=googlegemini&logoColor=white)
+![Meta Muse AI](https://img.shields.io/badge/Meta_Muse_AI-Advisor-0082FB?logo=meta&logoColor=white)
+
+✅ *Every shields.io URL in this wall was verified live (HTTP 200) before delivery.*
+
+---
+
+## ❓ What is this about?
+
+🗄️ Darion keeps his files in lots of Google Drives. There are data sets 📊, tables 🧾, charts 📈, docs 📄, pics 🖼️, and trained models 🧠. They are spread out, so they are hard to find and hard to use.
+
+🌌 **OmniData-X puts them all in one place.** Think of it as one big shelf for all his files. (That shelf is called a "data lake" — it just means all the data in one place.) The shelf has **17 parts**. Each file gets a name tag that says what it is. Then the shelf links to four smart tools — a **small model 🤏 (SLM)**, a **big model 🧠 (LLM)**, a **brain-like net 🕸️ (NN)**, and a **math tool 📐 (ML)**. You ask one thing, the right tool does the work, and you get a proof code 🧾 at the end.
+
+🔀 Merged into it at Darion's order (2026-12-02):
+
+| 🔀 Merge | 🎯 What it does here |
+|---|---|
+| ⚛️ **SIx** | The **core brain** — it runs each job in 5 steps and stamps each step in a chain log |
+| 🔒 **sandbox-api** | The **gate** — a safe room that checks each new file and never runs it |
+| 🍯 **HoneypotX** | The **guard** — it reads a log of fake break-in tries and sorts them by type |
+| 🌊 **Google Flow (all 4)** | The **step plans** — 4 ways to lay out the work, plans only |
+| 🧠 **Muse AI (Meta)** | The **wise friend** — it gives tips, but it can not make a rule less strict |
+
+---
+
+## 🎯 What this does?
+
+- 🗄️ **One shelf for all files** — 17 parts (`code, data, catalog, inventions, prototypes, tests, deployments, docs, media, backups, models, logs, configs, exports, archive, shared, full-project`). Each file gets a tag: data set, table, chart, doc, pic, model, code, or config. You can list, search, and count them all 📊
+- 🔒 **A check room for new files** — each new file goes in a safe room first (the "chamber"). It is looked at, but it is **never run**. Of 7 test files, **4 pass and 3 are held**. No file is run, and no file can call out to the net 🚫
+- 🍯 **A trap log for bad guests** — HoneypotX reads a log of fake break-in tries (the log is made up, for tests). It sorts 12 tries by type: 4 scans, 3 file hunts, 2 path tricks, 2 data tricks, 1 upload try. The worst one scores **100**. No door is left open, and no one gets in 🚫
+- 🧭 **A guide that picks the right tool** — small tasks go to the small model, hard reads go to the big model with your files as its book (that book use is called "RAG"), pics go to the brain-like net, and math on tables goes to the math tool 🎯
+- 🌊 **Plans for work steps** — Google Flow makes step plans in 4 ways, all in one plan: a 10-step task map, start cards for mail, forms, and web hooks (with the steps `send_chat_message` + `card_layout`), a film-style plan with 4 tracks, and a route map. These are **plans only** — no film is made and no mail is sent 🎬
+- 🧠 **A wise friend who can only warn** — Muse AI (Meta) gives **4 tips** per run. It can say "be more strict," but it can **never** say "let it pass" when a check said "hold." It uses two models, `muse-spark-1.1` and `muse-wonder-1.0`. We keep only the **name** of its key (`MODEL_API_KEY`), never the key. 💳 Muse costs money on Meta's side — it is **never** called free
+- ⚛️ **One brain that runs each job** — the SIx core walks 5 steps each time: rest, hear, think, speak, learn. Each step is stamped in a chain log ⛓️. If you change one stamp, the check fails 🚨
+- 🌍 **A word swapper** — it swaps the project's own key words into 8 tongues (14 words × 7 tongues = **98 pairs**). It is a small word list, **not** a full translator, and it says so 🌍
+- ✍️ **A report writer** — it takes files from the shelf and writes a short, plain report: what the data is, the key counts, one part per file, and a proof stamp at the end 🧾
+- 🔤 **Plain words** — the report and this page use short, plain words. A built-in check reads the text and gives it a school grade. The report scores **grade 1.28**, and the three big text parts of this page score **5.6, 5.8, and 1.95** — all at or under the grade 6 goal ✅
+- 🧾 **Same proof each time** — run it twice, get the same proof code. No luck, no change ✅
+
+---
+
+## ⚙️ How does this work? step by step
+
+1. 📥 **A file comes in** — `gate_payload()` takes it in
+2. 🔒 **The safe room checks it** — the `sandbox_api.py` room scans the file for bad signs, like code that tries to run or call out (`eval(`, `socket.connect`, `os.system`). Bad sign found → the file is **held** 🚫. No bad sign → the file **may pass** ✅. The file is **never run**
+3. 🗂️ **It gets a tag** — `classify_file()` reads the end of the name: `.csv` → data set, `.xlsx` → table, a pic with "chart" in the name → chart, `.pdf` → doc, and so on
+4. 🗄️ **It goes on the shelf** — `catalog()` puts it in one of the 17 parts. Now `search_catalog()` can find it, and `catalog_stats()` can count it 📚
+5. ⚛️ **The core wakes up** — `run_cycle()` starts the SIx brain: it rests, then it hears the check result
+6. 🧭 **It picks a tool** — when it thinks, `route_task()` picks: chart or pic → the net 🕸️, math on a table → the math tool 📐, "tell me what this says" → the big model 🧠, small local job → the small model 🤏
+7. 🧠 **Muse gives 4 tips** — `muse_cycle()` adds its tips. The last word is the strict one: `strictest(base, proposal)`. A "hold" from the safe room can never be turned into a "pass" ⚖️
+8. 🌊 **A step plan is made** — `merged_flow_plan()` lays out the work with all 4 Flow plans. It is a plan on paper, not a live run 🎬
+9. 🌱 **It learns** — it notes how to file this kind of file next time, then goes back to rest
+10. ⛓️ **Each step is stamped** — each step adds a block to the chain log (the `AuditLedger`). `ledger.verify()` checks each block, one by one 🔍
+11. 🍯 **The trap log is read** — `honeypotx_summary()` sorts the fake break-in tries by type. No door is served, and no one gets in 🚫
+12. 🧾 **You get the proof** — `python main.py verify` runs all checks and prints a proof code. Same files in, same code out, each time ✅
+
+---
+
+## 📋 Requirements?
+
+- 🐍 **Python 3.12+** — the engine is **pure standard library**, zero runtime dependencies
+- 🧪 **pytest** — dev/test only (see `requirements.txt`)
+- 🐳 **Docker** — optional, for the container run
+- 🔑 **No API keys required** — all seats are offline plans. Key **names** only, when Darion plugs them in himself: `MODEL_API_KEY` (Muse, billed Meta-side 💳), `GEMINI_API_KEY` / `GOOGLE_FLOW_API_KEY` (Flow seats) — values are never read out, printed or stored 🚫
+
+---
+
+## 👥 Who is this for?
+
+- 👨‍💻 **Darion Kellar** — one searchable, AI-ready lake over all his Drives instead of scattered files
+- 🏗️ **Builders with Drive-fulls of datasets, tables, charts and docs** who want SLM/LLM/NN/ML over *their own* data
+- 🔐 **Security-minded operators** who want every ingest gated, every cycle ledger-stamped, and no fake "live AI" claims
+- 📚 **Researchers** who need a deterministic, receipt-proven catalog before any training run
+
+---
+
+## 🥷 Who is this against?
+
+- 🗄️ **Data silos** — files scattered across Drives where no system can find or use them
+- 💉 **Prompt-injection & poisoned payloads** — hostile files (`eval(`, shell, socket markers) are held in the chamber, never executed 🚫
+- 🕵️ **Endpoint probers** — scanners, env-harvesters, LFI/SQLi probers and upload attackers, classified by HoneypotX from trap logs 🍯
+- 🔓 **Tampered data & forged logs** — the hash-chained AuditLedger makes any edit fail verification ⛓️
+- 🎭 **Fake-AI claims** — seats that pretend to run live inference; OmniData-X labels every plan `live_calls = 0` instead ✅
+
+---
+
+## 📍 Where to install this?
+
+- 💻 **Local / edge box** — clone and run `main.py` anywhere Python 3.12 runs
+- 🐳 **Docker** — `docker build` from this repo; the container defaults to `stats` + `verify`
+- ☁️ **Google Colab-class compute** — mount Drive, run the same engine against the real lake (the plan this engine was built for)
+- 🐙 **GitHub** — `kimanicollier44-cmyk/OmniData-X` (repo creation is Darion's step; the GitHub App cannot create repos or carry the binary cover — see install notes)
+
+---
+
+## 🚀 How to install this? step by step
+
+1. 📥 **Clone / download** this project into a folder named `omnidata-x`
+2. 🐍 **Check Python:** `python3 --version` → 3.12 or newer
+3. 🧪 **(Dev only) install the test tool:** `pip install pytest` — the engine itself needs **nothing**
+4. ✅ **Verify the engine:** `python main.py verify` → expect `CHECKS: 56/56 passed` + the sha256 receipt 🧾
+5. 🧫 **Run the tests:** `python -m pytest test_main.py -q` → expect **48 passed**
+6. 🗄️ **Explore the lake:** `python main.py partitions` · `python main.py catalog` · `python main.py search chart` · `python main.py stats`
+7. 🔁 **Run a core cycle:** `python main.py cycle "explain my docs"` ⚛️
+8. 🌊 **See the flows:** `python main.py flows` · 🧠 **Muse advice:** `python main.py muse "export the pack"`
+9. 🐳 **Or Docker:** `docker build -t omnidata-x . && docker run --rm omnidata-x`
+10. 🖼️ **Pushing later?** Upload `assets/cover.png` through the GitHub web UI — the GitHub App cannot carry binary files, so the cover is Darion's upload step 🖐️
+
+---
+
+## 🧭 Diagrams — one per script, plus the master
+
+> 📝 Scripts/files in this project: `main.py`, `sandbox_api.py`, the HoneypotX module (inside `main.py`, §7), `test_main.py`, and `Dockerfile` = **5 diagrams + 1 master = 6** 🧭. No workflow files live in this repo yet — they are pasted by Darion (see the badge note above), so they get no diagram here.
+
+### 🌌 Master diagram
+
+```mermaid
+flowchart TD
+    A["🗄️ Google Drives<br/>datasets · tables · charts · docs"] --> B["🔒 sandbox-api chamber<br/>gate_payload — never executed"]
+    B -->|ALLOW_STATIC_STUDY| C["🗂️ classify_file + catalog<br/>17 partitions"]
+    B -->|HOLD_IN_CHAMBER| X["🚫 Held — never catalogued"]
+    C --> D["⚛️ SIx Neural Core<br/>run_cycle"]
+    D --> E["🧭 route_task<br/>SLM · LLM · NN · ML"]
+    D --> F["🧠 Muse advisor<br/>4 tips · tighten-only"]
+    D --> G["🌊 Google Flow<br/>merged_flow_plan — all 4"]
+    D --> H["🌍 Translator<br/>98 phrase pairs"]
+    D --> I["✍️ Composer<br/>plain-English briefing"]
+    E --> J["⛓️ AuditLedger<br/>every stage stamped"]
+    F --> J
+    G --> J
+    H --> J
+    I --> J
+    K["🍯 HoneypotX log<br/>12 synthetic attempts"] --> D
+    J --> L["🧾 receipt sha256<br/>python main.py verify"]
+```
+
+### 🐍 `main.py` — the engine
+
+```mermaid
+flowchart TD
+    A["CLI: partitions · catalog · search · stats<br/>route · chamber · honeypot · cycle<br/>flows · muse · translate · compose · verify"] --> B["🗄️ Catalog<br/>PARTITIONS ×17 · classify_file"]
+    A --> C["⚛️ NeuralCore<br/>IDLE→LISTENING→THINKING→RESPONDING→LEARNING"]
+    C --> D["⛓️ AuditLedger<br/>genesis + sha256 chain · verify"]
+    A --> E["🧭 SEATS router<br/>slm · llm · nn · ml"]
+    A --> F["🌊 merged_flow_plan<br/>FlowX · Workspace · Filmmaking · DataX"]
+    A --> G["🧠 muse_advise<br/>strictest wins"]
+    A --> H["🌍 translate_text<br/>phrase table · 8 languages"]
+    A --> I["✍️ compose_report<br/>fk_grade ≤ 6 · sha stamp"]
+    B --> J["🧾 receipt + run_checks<br/>CHECKS 56/56"]
+```
+
+### 🔒 `sandbox_api.py` — the verbatim chamber
+
+```mermaid
+flowchart TD
+    A["detonate_static(name, data, analyse_fn)"] --> B["Chamber: fresh temp dir"]
+    B --> C["write sample as DATA ONLY"]
+    C --> D["analyse_fn runs the marker scan"]
+    D --> E["telemetry: sha256 · bytes · FS diff<br/>network_attempts = 0 · executed = False"]
+    E --> F["report: ALLOW_STATIC_STUDY<br/>or HOLD_IN_CHAMBER"]
+```
+
+### 🍯 HoneypotX module — inside `main.py` (§7)
+
+```mermaid
+flowchart TD
+    A["LOG_ENTRIES<br/>12 synthetic TEST-NET entries"] --> B["classify_attempt<br/>regex + path rules"]
+    B --> C["threat_score<br/>class weights + burst bonus"]
+    C --> D["honeypotx_summary<br/>by_class · top threat 100"]
+    D --> E["listener_open = False<br/>access_granted = False 🚫"]
+```
+
+### 🧪 `test_main.py` — the tests
+
+```mermaid
+flowchart TD
+    A["pytest test_main.py"] --> B["catalog + classify tests"]
+    A --> C["NeuralCore + Ledger tests<br/>illegal raises · tamper fails"]
+    A --> D["chamber tests<br/>verbatim sha256 · 4 pass / 3 held"]
+    A --> E["HoneypotX · Flow · Muse tests<br/>all_flows_used · strictest wins"]
+    A --> F["translator · composer · fk_grade tests"]
+    B --> G["✅ 48 passed"]
+    C --> G
+    D --> G
+    E --> G
+    F --> G
+```
+
+### 🐳 `Dockerfile` — the container
+
+```mermaid
+flowchart TD
+    A["FROM python:3.12-slim"] --> B["WORKDIR /app"]
+    B --> C["COPY main.py sandbox_api.py ./"]
+    C --> D["CMD: python main.py stats<br/>&& python main.py verify 🧾"]
+```
+
+---
+
+## 🌳 Project structure
+
+```
+OmniData-X/
+├── 📄 .dockerignore
+├── 🐳 Dockerfile
+├── 📖 README.md
+├── 🖼️ assets/
+│   ├── 🖼️ cover.png
+│   ├── 🖼️ media-generation-omnidata-x-cover-0-de5dcf6c-d87c-4912-b7f8-e052142f2236.png
+│   └── 📄 media-generation-omnidata-x-cover-1796262306.json
+├── 🐍 main.py
+├── 📄 requirements.txt
+├── 🔒 sandbox_api.py
+└── 🧪 test_main.py
+```
+
+> 🖼️ `assets/cover.png` is exactly **2736 × 912** — "OmniData-X by Darion Kellar", with panels for Drive Data Lake / SIx Neural Core / sandbox-api / HoneypotX / SLM-LLM-NN-ML Cloud / Google Flow / Muse AI Meta. It is a **binary asset**: the GitHub App cannot carry binaries, so uploading the cover is **Darion's step** when the repo is pushed 🖐️
+
+---
+
+## ✅ Verified counts
+
+| 🔍 Check | 📊 Result |
+|---|---|
+| 🧪 pytest | **48 passed** |
+| ✅ CHECKS (`python main.py verify`) | **56/56 passed** |
+| 🧾 Receipt sha256 | `23af796624e27123dda693c99f581a2bd987edc27146dbbc82d18856eb360b71` |
+| 🔒 sandbox_api.py sha256 | `28b3365c0466027079a4985520840f6532d7d9a0c5b4239b840e561f06de54b0` — matches the fleet copies ✅ |
+| 🗄️ Catalog | 24 files · 17 partitions · kinds {dataset 4, table 3, chart 2, doc 5, media 2, model 3, code 2, config 1, other 2} |
+| 🔒 Chamber | 7 payloads → 4 allowed / 3 held · executed False · network 0 |
+| 🍯 HoneypotX | 12 attempts · {scanner 4, env_harvest 3, lfi_probe 2, sqli_probe 2, upload_attempt 1} · top 100 · listener closed |
+| 🌊 Google Flow | 4/4 flows used · FlowX 10 subtasks · rendered False · sent False |
+| 🧠 Muse AI | 2 models · 4 advice items · authority none · live calls 0 |
+| 🌍 Translator | 8 languages · **98 phrase pairs** · phrase-table scope, honestly labelled |
+| ✍️ Composer | 24 items · stamp sha256 in doc + ledger · deterministic |
+| 🔤 Readability (FK grade) | composed report **1.28** · README parts **5.6 / 5.8 / 1.95** · goal ≤ ~6 ✅ |
+| 📏 Lines | main.py 1211 · sandbox_api.py 123 · test_main.py 358 · Dockerfile 8 |
+
+---
+
+🌌 *OmniData-X — one lake 🗄️, one core ⚛️, one chain ⛓️, one proof 🧾. By Darion Kellar.*
