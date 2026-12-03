@@ -694,3 +694,129 @@ def test_redirect_cli_mode(capsys):
     out = capsys.readouterr().out
     assert '"total_endpoints": 281' in out
     assert '"destination": "data"' in out and "ledger verified: True" in out
+
+
+# ---- Gemini live seat (door #1) --------------------------------------
+import json
+import re
+import urllib.request
+
+from main import (GEMINI_REGISTRY, gemini_generate, gemini_status,
+                  route_ladder)
+
+
+class _FakeGeminiResponse:
+    """MOCKED urlopen response -- a test double, never a real call."""
+
+    def __init__(self, payload):
+        self._body = json.dumps(payload).encode()
+
+    def read(self):
+        return self._body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+_CANNED_GEMINI = {"candidates": [{"content": {"parts": [
+    {"text": "mocked gemini reply"}]}}]}
+
+
+def test_gemini_registry_secret_name_only():
+    assert GEMINI_REGISTRY["provider"] == "google-gemini"
+    assert GEMINI_REGISTRY["secret_name"] == "GEMINI_API_KEY"
+    assert GEMINI_REGISTRY["endpoint"] == (
+        "https://generativelanguage.googleapis.com/v1beta")
+    assert GEMINI_REGISTRY["default_model"] == "gemini-2.5-flash"
+    assert GEMINI_REGISTRY["status"] == "live-capable, key-gated"
+    assert GEMINI_REGISTRY["verified_live"] is False
+
+
+def test_gemini_no_key_off_and_no_network(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+    def _boom(*args, **kwargs):
+        raise AssertionError("network attempted on the no-key path")
+
+    monkeypatch.setattr(urllib.request, "urlopen", _boom)
+    out = gemini_generate("hello")
+    assert out["state"] == "OFF" and out["key_present"] is False
+    assert out["network_attempts"] == 0 and out["live_call_made"] is False
+    assert out["text"] is None
+    st = gemini_status()
+    assert st["key_present"] is False and "OFF" in st["state"]
+    assert st["status"] == "live-capable, key-gated"
+
+
+def test_gemini_mocked_response_parser(monkeypatch):
+    # MOCKED response: a canned payload via a test double, labelled
+    # mocked -- this is NOT a real Gemini response and no real key
+    # is used (the env value below is a dummy string).
+    monkeypatch.setenv("GEMINI_API_KEY", "dummy-test-key-not-real")
+    monkeypatch.setattr(
+        urllib.request, "urlopen",
+        lambda req, timeout=None: _FakeGeminiResponse(_CANNED_GEMINI))
+    out = gemini_generate("say hi")
+    assert out["live_call_made"] is True and out["network_attempts"] == 1
+    assert out["text"] == "mocked gemini reply"
+    assert len(out["request_sha256"]) == 64
+    assert len(out["response_sha256"]) == 64
+
+
+def test_gemini_ledger_stamps_hashes_only(monkeypatch):
+    # MOCKED response again (test double) -- proves the ledger stamp
+    # carries hashes only: no key value, no prompt text.
+    monkeypatch.setenv("GEMINI_API_KEY", "dummy-test-key-not-real")
+    monkeypatch.setattr(
+        urllib.request, "urlopen",
+        lambda req, timeout=None: _FakeGeminiResponse(_CANNED_GEMINI))
+    led = AuditLedger()
+    out = gemini_generate("a prompt that must not be logged", ledger=led)
+    assert out["ledger_hash"] == led.head_hash and led.verify()
+    data = led.chain[-1]["data"]
+    assert data["event"] == "gemini_call"
+    assert data["request_sha256"] == out["request_sha256"]
+    assert data["response_sha256"] == out["response_sha256"]
+    blob = json.dumps(led.chain)
+    assert "a prompt that must not be logged" not in blob
+    assert "dummy-test-key-not-real" not in blob
+
+
+def test_gemini_response_cannot_loosen_hold(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "dummy-test-key-not-real")
+    monkeypatch.setattr(
+        urllib.request, "urlopen",
+        lambda req, timeout=None: _FakeGeminiResponse(_CANNED_GEMINI))
+    out = gemini_generate("go", base_verdict="HOLD")
+    assert out["final_verdict"] == "HOLD"
+    # and the ASI gate is untouched by the Gemini seat
+    assert route_ladder("activate asi")["verdict"] == "HOLD"
+    assert route_ladder("activate asi")["activated"] is False
+
+
+def test_gemini_model_env_override(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-test-model")
+    assert gemini_status()["model"] == "gemini-test-model"
+
+
+def test_gemini_cli_off_state(monkeypatch, capsys):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    assert main.main(["main.py", "gemini"]) == 0
+    out = capsys.readouterr().out
+    assert '"provider": "google-gemini"' in out
+    assert '"key_present": false' in out
+    assert '"status": "live-capable, key-gated"' in out
+
+
+def test_no_api_key_value_pattern_in_project_files():
+    key_pat = re.compile(r"AIza[0-9A-Za-z_\-]{20,}")
+    assign_pat = re.compile(r"GEMINI_API_KEY\s*=\s*['\"][^'\"]{8,}['\"]")
+    for name in ("main.py", "test_main.py", "README.md", "sandbox_api.py",
+                 "Dockerfile", "requirements.txt", ".dockerignore"):
+        text = (ROOT / name).read_text()
+        assert not key_pat.search(text), name
+        assert not assign_pat.search(text), name

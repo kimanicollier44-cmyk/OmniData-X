@@ -3,7 +3,11 @@
 OmniData-X -- the Drive data-lake + ML cloud engine, by Darion Kellar.
 
 One file. Pure Python standard library. Offline. Deterministic.
-No live API calls, no live inference, no listener -- live_calls = 0.
+Plan seats make no live calls and fake no inference -- live_calls = 0.
+ONE key-gated exception (door #1, section 9b): the Gemini seat holds
+real call code and calls the real Google API only when Darion's own
+GEMINI_API_KEY is present in the environment; with no key it is OFF
+and makes zero network attempts. No listener is ever opened.
 
 What it is: Darion's Google Drives (datasets, tables, charts, docs,
 media, models, etc.) catalogued as one data lake, gated by the
@@ -83,7 +87,26 @@ back from other ends"):
                    stamped into the AuditLedger with source +
                    destination. No listener, no webhook, live_calls=0.
 
+Live door #1 opened 2026-12-02 at Darion's order ("Open all live
+doors" -> "I have Gemini api key. That's 1"):
+  * Gemini (Google) -- a LIVE-CAPABLE seat under the LLM seat / AGI
+                   route (section 9b). Real generateContent call
+                   code (stdlib urllib) against the real Google
+                   Generative Language API, gated on Darion's own
+                   GEMINI_API_KEY, read from the environment at call
+                   time only -- the key VALUE appears in no file.
+                   Status is honestly "live-capable, key-gated": it
+                   is NOT verified-live, because no real call has
+                   been made with Darion's real key (owner-only, not
+                   available to the build). The parser is tested with
+                   MOCKED responses only, labelled as mocked. Two
+                   doors stayed locked, as the main agent ruled: the
+                   ASI blueprint (nothing real behind it) and the
+                   250k live-scraping flood.
+
 Usage:
+    python main.py gemini       Gemini live-seat status (door #1)
+    python main.py gemini TEXT  one Gemini call (needs the key)
     python main.py partitions   list the 17 Drive partitions
     python main.py catalog      list the sample Drive catalog
     python main.py search TERM  search the catalog
@@ -102,8 +125,11 @@ Usage:
 
 import hashlib
 import json
+import os
 import re
 import sys
+import urllib.error
+import urllib.request
 from collections import Counter
 from dataclasses import dataclass
 from enum import Enum
@@ -114,7 +140,9 @@ except ImportError:  # pragma: no cover - chamber file missing
     detonate_static = None
 
 PROJECT = "OmniData-X"
-LIVE_CALLS = 0  # honest label: registry/plan seats only, nothing live
+LIVE_CALLS = 0  # plan seats make no live calls; the one exception is
+# the key-gated Gemini seat (section 9b), OFF with zero network
+# attempts whenever Darion's GEMINI_API_KEY is not in the environment
 
 # ======================================================================
 # 1. DRIVE DATA-LAKE -- 17 partitions (Darion's 17-partition registry)
@@ -415,6 +443,9 @@ SEATS = {
         "mode": "api-rag-plan",
         "plan": "RAG over the catalog index (catalog partition); the API "
                 "seat answers only from retrieved catalog entries",
+        "live_provider": "google-gemini (section 9b) -- live-capable, "
+                         "key-gated; OFF with zero network attempts "
+                         "when no key is set",
         "live_calls": 0,
     },
     "nn": {
@@ -851,6 +882,189 @@ def muse_cycle(topic, base_verdict="ALLOW", ledger=None):
 
 
 # ======================================================================
+# 9b. GEMINI (Google) -- LIVE SEAT, door #1: real call code, key-gated
+# ======================================================================
+# Darion's order: "Open all live doors" -> "I have Gemini api key.
+# That's 1." Door #1 is Gemini. This seat holds REAL call code
+# (stdlib urllib) against the real Google Generative Language API.
+# The key VALUE is never in any file: it is read from the environment
+# at call time only, and only its NAME is recorded here.
+#
+# Honest status: "live-capable, key-gated". It is NOT verified-live:
+# no real call has been made with Darion's real key (the key is his,
+# owner-only, and was not available to this build). With no key in
+# the environment the seat is OFF and makes ZERO network attempts
+# (tested by monkeypatching urlopen to raise). The response parser
+# is tested with MOCKED responses only, labelled as mocked wherever
+# they are used. A Gemini response can never loosen a HOLD: the
+# cycle verdict is strictest(base_verdict, ALLOW) == base_verdict,
+# and this seat never touches the ASI gate.
+GEMINI_REGISTRY = {
+    "provider": "google-gemini",
+    "name": "Gemini (Google Generative Language API)",
+    "endpoint": "https://generativelanguage.googleapis.com/v1beta",
+    "secret_name": "GEMINI_API_KEY",
+    "model_env": "GEMINI_MODEL",
+    "default_model": "gemini-2.5-flash",
+    "status": "live-capable, key-gated",
+    "verified_live": False,
+    "note": "Real call code; parser tested with MOCKED responses "
+            "only. NOT live-tested: Darion's real key was not "
+            "available to this build. Add the key (env var locally, "
+            "repo secret on GitHub) to turn door #1 on.",
+}
+
+
+def _gemini_key():
+    """The key value, read from the environment at call time only.
+    Never stored, printed or logged anywhere in this engine."""
+    return os.environ.get(GEMINI_REGISTRY["secret_name"])
+
+
+def _gemini_model():
+    return (os.environ.get(GEMINI_REGISTRY["model_env"])
+            or GEMINI_REGISTRY["default_model"])
+
+
+def gemini_status():
+    """Seat status for door #1. Key presence is read from the
+    environment -- presence only; the value is never read out."""
+    present = bool(_gemini_key())
+    return {"provider": GEMINI_REGISTRY["provider"],
+            "name": GEMINI_REGISTRY["name"],
+            "endpoint": GEMINI_REGISTRY["endpoint"],
+            "model": _gemini_model(),
+            "secret_name": GEMINI_REGISTRY["secret_name"],
+            "key_present": present,
+            "status": GEMINI_REGISTRY["status"],
+            "verified_live": GEMINI_REGISTRY["verified_live"],
+            "state": ("READY -- key present (a live call is NOT yet "
+                      "verified)" if present else
+                      "OFF -- no key in environment; zero network "
+                      "attempts")}
+
+
+def _gemini_parse(payload):
+    """Extract the text from a generateContent response payload.
+    Returns None when the payload carries no text part."""
+    try:
+        parts = payload["candidates"][0]["content"]["parts"]
+    except (KeyError, IndexError, TypeError):
+        return None
+    texts = [p["text"] for p in parts
+             if isinstance(p, dict) and "text" in p]
+    return "".join(texts) if texts else None
+
+
+def gemini_generate(prompt, ledger=None, base_verdict="ALLOW"):
+    """One Gemini call cycle, through the SIx posture of this engine.
+
+    No key in the environment -> OFF state, ZERO network attempts,
+    and no fabricated response (text is None). Key present -> a real
+    generateContent request via stdlib urllib, and the parsed text
+    is returned as-is; a network/API failure is reported as ERROR,
+    never replaced with invented text. When a ledger is given, the
+    cycle is stamped with the request hash + response hash ONLY --
+    never the key, never the prompt text.
+    """
+    base = {"provider": GEMINI_REGISTRY["provider"],
+            "endpoint": GEMINI_REGISTRY["endpoint"],
+            "model": _gemini_model(),
+            "secret_name": GEMINI_REGISTRY["secret_name"],
+            "status": GEMINI_REGISTRY["status"],
+            "verified_live": GEMINI_REGISTRY["verified_live"]}
+    key = _gemini_key()
+    if not key:
+        return {**base, "state": "OFF", "key_present": False,
+                "network_attempts": 0, "live_call_made": False,
+                "text": None,
+                "final_verdict": strictest(base_verdict, "ALLOW")}
+    url = (f"{GEMINI_REGISTRY['endpoint']}/models/{base['model']}"
+           f":generateContent?key={key}")
+    body = json.dumps(
+        {"contents": [{"parts": [{"text": prompt}]}]}).encode()
+    req = urllib.request.Request(
+        url, data=body, method="POST",
+        headers={"Content-Type": "application/json"})
+    request_hash = hashlib.sha256(prompt.encode()).hexdigest()
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except Exception as exc:  # failure is reported, never faked over
+        return {**base, "state": "ERROR", "key_present": True,
+                "network_attempts": 1, "live_call_made": False,
+                "text": None, "error": type(exc).__name__,
+                "request_sha256": request_hash,
+                "final_verdict": strictest(base_verdict, "ALLOW")}
+    text = _gemini_parse(payload)
+    result = {**base,
+              "state": ("LIVE_RESPONSE" if text is not None
+                        else "EMPTY_RESPONSE"),
+              "key_present": True, "network_attempts": 1,
+              "live_call_made": True, "text": text,
+              "request_sha256": request_hash,
+              "response_sha256": hashlib.sha256(
+                  (text or "").encode()).hexdigest(),
+              "final_verdict": strictest(base_verdict, "ALLOW")}
+    if ledger is not None:
+        block = ledger.append_entry({
+            "event": "gemini_call", "provider": base["provider"],
+            "model": base["model"], "request_sha256": request_hash,
+            "response_sha256": result["response_sha256"],
+            "live_call_made": True})
+        result["ledger_index"] = block["index"]
+        result["ledger_hash"] = block["hash"]
+    return result
+
+
+class _MockGeminiResponse:
+    """Test double for a urllib response -- MOCKED, never real."""
+
+    def __init__(self, payload):
+        self._body = json.dumps(payload).encode()
+
+    def read(self):
+        return self._body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def _gemini_mock_probe():
+    """Parser + ledger probe over a MOCKED urlopen. Labelled mocked:
+    the canned payload is a test double, NOT a model response, and
+    the probe key is a dummy string, NOT a real key. Restores the
+    environment and urlopen no matter what happens."""
+    canned = {"candidates": [{"content": {"parts": [
+        {"text": "mocked gemini reply"}]}}]}
+    name = GEMINI_REGISTRY["secret_name"]
+    saved_key = os.environ.get(name)
+    saved_open = urllib.request.urlopen
+    ledger = AuditLedger()
+    os.environ[name] = "probe-dummy-not-a-real-key"
+    urllib.request.urlopen = (
+        lambda req, timeout=None: _MockGeminiResponse(canned))
+    try:
+        out = gemini_generate("probe prompt", ledger=ledger)
+        held = gemini_generate("probe prompt", base_verdict="HOLD")
+    finally:
+        urllib.request.urlopen = saved_open
+        if saved_key is None:
+            os.environ.pop(name, None)
+        else:
+            os.environ[name] = saved_key
+    return {"mocked": True, "text": out["text"],
+            "live_call_made": out["live_call_made"],
+            "ledger_verified": ledger.verify(),
+            "request_sha256": out.get("request_sha256"),
+            "response_sha256": out.get("response_sha256"),
+            "hold_final_verdict": held["final_verdict"]}
+
+
+# ======================================================================
 # 10. SIx CORE CYCLE -- every cycle runs through the Neural Core and
 #     is stamped into the AuditLedger. Nothing bypasses the core.
 # ======================================================================
@@ -1141,7 +1355,12 @@ LADDER_TIERS = {
                  "NOT a claim that AGI exists in this box",
         "definition": "Cross-domain reasoning layer: the LLM (API + "
                       "RAG) seat, the Muse advisor seat and the SLM "
-                      "seat composed as one general-reasoning route.",
+                      "seat composed as one general-reasoning route. "
+                      "The route's LLM seat carries the Gemini "
+                      "provider (door #1: live-capable, key-gated) -- "
+                      "the route itself still makes no call here, "
+                      "and Gemini is not verified-live until a real "
+                      "call succeeds with Darion's key.",
         "seats": ["llm", "muse", "slm"],
         "route": ["llm", "muse", "slm"],
         "example_tasks": ["reason across all my domains",
@@ -1820,6 +2039,11 @@ def _snapshot():
         "flows": list(FLOW_IDS), "flowx_subtasks": flow["flowx"]["subtask_count"],
         "muse_models": MUSE_REGISTRY["models"],
         "muse_endpoint": MUSE_REGISTRY["endpoint"],
+        "gemini_provider": GEMINI_REGISTRY["provider"],
+        "gemini_endpoint": GEMINI_REGISTRY["endpoint"],
+        "gemini_status": GEMINI_REGISTRY["status"],
+        "gemini_default_model": GEMINI_REGISTRY["default_model"],
+        "gemini_verified_live": GEMINI_REGISTRY["verified_live"],
         "translation_pairs": translation_pair_count(),
         "composer_stamp": compose_report()["stamp"],
         "ladder_order": list(LADDER_ORDER),
@@ -1843,6 +2067,15 @@ def receipt():
 
 
 def run_checks():
+    _gem_name = GEMINI_REGISTRY["secret_name"]
+    _saved_gem_key = os.environ.pop(_gem_name, None)
+    try:
+        gem_off = gemini_generate("probe")
+        gem_status_off = gemini_status()
+    finally:
+        if _saved_gem_key is not None:
+            os.environ[_gem_name] = _saved_gem_key
+    gem_probe = _gemini_mock_probe()
     fleet_blocked = run_fleet_cycle()
     fleet_cycle = run_fleet_cycle(approved=True)
     fleet_ledger = AuditLedger()
@@ -1921,6 +2154,27 @@ def run_checks():
          muse_advise("catalog", base_verdict="HOLD")["final_verdict"], "HOLD"),
         ("muse_tighten_live_hold",
          muse_advise("go live now")["final_verdict"], "HOLD"),
+        ("gemini_provider", GEMINI_REGISTRY["provider"], "google-gemini"),
+        ("gemini_endpoint", GEMINI_REGISTRY["endpoint"],
+         "https://generativelanguage.googleapis.com/v1beta"),
+        ("gemini_secret_name_only", GEMINI_REGISTRY["secret_name"],
+         "GEMINI_API_KEY"),
+        ("gemini_default_model", GEMINI_REGISTRY["default_model"],
+         "gemini-2.5-flash"),
+        ("gemini_status_label", GEMINI_REGISTRY["status"],
+         "live-capable, key-gated"),
+        ("gemini_verified_live_false", GEMINI_REGISTRY["verified_live"], False),
+        ("gemini_no_key_state_off", gem_off["state"], "OFF"),
+        ("gemini_no_key_network_0", gem_off["network_attempts"], 0),
+        ("gemini_no_key_live_call_false", gem_off["live_call_made"], False),
+        ("gemini_no_key_text_none", gem_off["text"], None),
+        ("gemini_status_key_absent", gem_status_off["key_present"], False),
+        ("gemini_mock_labelled", gem_probe["mocked"], True),
+        ("gemini_mock_parser_text", gem_probe["text"], "mocked gemini reply"),
+        ("gemini_mock_live_call_true", gem_probe["live_call_made"], True),
+        ("gemini_mock_ledger_verified", gem_probe["ledger_verified"], True),
+        ("gemini_mock_response_hash_len", len(gem_probe["response_sha256"]), 64),
+        ("gemini_cannot_loosen_hold", gem_probe["hold_final_verdict"], "HOLD"),
         ("live_calls_0", LIVE_CALLS, 0),
         ("cycle_live_calls_0", cycle["live_calls"], 0),
         ("languages_8", len(LANGUAGES), 8),
@@ -2075,6 +2329,12 @@ def main(argv):
                          default=str)); return 0
     if cmd == "flows":
         print(json.dumps(merged_flow_plan(), indent=2)); return 0
+    if cmd == "gemini" and len(argv) >= 3:
+        led = AuditLedger()
+        print(json.dumps(gemini_generate(" ".join(argv[2:]), ledger=led),
+                         indent=2)); return 0
+    if cmd == "gemini":
+        print(json.dumps(gemini_status(), indent=2)); return 0
     if cmd == "muse" and len(argv) >= 3:
         print(json.dumps(muse_cycle(" ".join(argv[2:])), indent=2)); return 0
     if cmd == "translate" and len(argv) >= 4:
