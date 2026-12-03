@@ -71,6 +71,8 @@
 | 🌊 **Google Flow (all 4)** | The **step plans** — 4 ways to lay out the work, plans only |
 | 🧠 **Muse AI (Meta)** | The **wise friend** — it gives tips, but it can not make a rule less strict |
 | 🪜 **AI / ANI / AGI / ASI ladder** | The **steps of smarts** — ANI works now, AGI is a joined-up plan, ASI is a locked plan that needs a person's yes |
+| 🐝 **250K scout fleet** | A **swarm list** — 250 groups of 1,000 scout names that hunt data in halls all over the world, then test, plan, and tell what they found |
+| 🏠 **Return hub** | The **home base** — all ends send their finds back here, and each find is sent to its right shelf |
 
 ---
 
@@ -81,6 +83,8 @@
 - 🍯 **A trap log for bad guests** — HoneypotX reads a log of fake break-in tries (the log is made up, for tests). It sorts 12 tries by type: 4 scans, 3 file hunts, 2 path tricks, 2 data tricks, 1 upload try. The worst one scores **100**. No door is left open, and no one gets in 🚫
 - 🧭 **A guide that picks the right tool** — small tasks go to the small model, hard reads go to the big model with your files as its book (that book use is called "RAG"), pics go to the brain-like net, and math on tables goes to the math tool 🎯
 - 🪜 **A ladder of smarts** — `route_ladder()` sends each job to its step. One small job → **ANI**, the step that works now: it sorts, searches, counts, swaps words, and writes reports. A job that must think across all your files → the **AGI** step, a plan that joins the big model, Muse, and the small model (it does not run live). Any job that asks for the top step → **ASI**, and the answer is always **hold** 🚫. The ASI step is a locked plan only. It can not turn on by itself. Muse can not unlock it. A flow plan can not unlock it. A person must say yes first, and even then this tool keeps it as a plan 🔒
+- 🐝 **A swarm of scouts** — the fleet list holds **250,000 scout names** in 250 groups of 1,000. They are **names on a list, not live apps** — no app is run, and the count of apps run is **zero** 🚫. Each scout has one job: hunt 🔍, check ✅, test 🧪, learn 📚, plan the ship 📦, or tell the tale 📣. The scouts hunt in **data halls all over the world** — a seed list of **62 halls** in 20+ lands (big cloud halls and hub halls, at home and far away). It is a **seed list from open books, not live-scraped data** 📖. One full run: scouts find **1,000 notes**, the safe room checks each one, **975 pass and 25 are held**, the test stage checks each pass (one fake bad note fails, as it should, and the fail is told, not hid), the ship stage makes **10 plans** (no live ship is made), and the tell stage writes a plain report. A person must say **yes** first — with no yes, the fleet does **nothing** 🛑. A live hunt is a **seat with a name only**, held by a lock: open sources only, slow and kind (a wait at each hall, the hall's rules kept, few pages), and **no live calls** are made 🔒
+- 🏠 **One home for all finds** — this repo is the **hub**. All ends send data **back** here: the 250 scout groups, Darion's other repos (10 named ends), the Drives (17 shelf ends), and edge gear (4 named ends) — **281 ends** in all. Each find that comes back goes **through the safe room first** 🔒. If it is held, it is **not filed**. If it is clean, it is sent to its right shelf — data sets to `data`, docs to `docs`, charts to `media`, and so on — and the trip is stamped in the chain log with **where it came from and where it went** ⛓️. No door is left open to hear the net: there is **no live listener and no web hook**, and a live end is a **name-only seat on hold** 🚫
 - 🌊 **Plans for work steps** — Google Flow makes step plans in 4 ways, all in one plan: a 10-step task map, start cards for mail, forms, and web hooks (with the steps `send_chat_message` + `card_layout`), a film-style plan with 4 tracks, and a route map. These are **plans only** — no film is made and no mail is sent 🎬
 - 🧠 **A wise friend who can only warn** — Muse AI (Meta) gives **4 tips** per run. It can say "be more strict," but it can **never** say "let it pass" when a check said "hold." It uses two models, `muse-spark-1.1` and `muse-wonder-1.0`. We keep only the **name** of its key (`MODEL_API_KEY`), never the key. 💳 Muse costs money on Meta's side — it is **never** called free
 - ⚛️ **One brain that runs each job** — the SIx core walks 5 steps each time: rest, hear, think, speak, learn. Each step is stamped in a chain log ⛓️. If you change one stamp, the check fails 🚨
@@ -106,6 +110,8 @@
 11. ⛓️ **Each step is stamped** — each step adds a block to the chain log (the `AuditLedger`). `ledger.verify()` checks each block, one by one 🔍
 12. 🍯 **The trap log is read** — `honeypotx_summary()` sorts the fake break-in tries by type. No door is served, and no one gets in 🚫
 13. 🧾 **You get the proof** — `python main.py verify` runs all checks and prints a proof code. Same files in, same code out, each time ✅
+14. 🐝 **The fleet hunts, with a yes** — `python main.py fleet run` first asks the top step (C2) for a human **yes**; with no yes, it does nothing 🛑. With a yes, the scouts pick finds from the hall list by a set rule, one group at a time
+15. 🏠 **Each find comes home** — each find flies back through the **return hub**: the safe room checks it, clean finds are filed on the right shelf (1,000 came back, **975 filed, 25 held**), the test stage checks them, the ship stage plans, and the report tells it all in plain words 📣
 
 ---
 
@@ -152,11 +158,12 @@
 1. 📥 **Clone / download** this project into a folder named `omnidata-x`
 2. 🐍 **Check Python:** `python3 --version` → 3.12 or newer
 3. 🧪 **(Dev only) install the test tool:** `pip install pytest` — the engine itself needs **nothing**
-4. ✅ **Verify the engine:** `python main.py verify` → expect `CHECKS: 72/72 passed` + the sha256 receipt 🧾
-5. 🧫 **Run the tests:** `python -m pytest test_main.py -q` → expect **61 passed**
+4. ✅ **Verify the engine:** `python main.py verify` → expect `CHECKS: 114/114 passed` + the sha256 receipt 🧾
+5. 🧫 **Run the tests:** `python -m pytest test_main.py -q` → expect **86 passed**
 6. 🗄️ **Explore the lake:** `python main.py partitions` · `python main.py catalog` · `python main.py search chart` · `python main.py stats`
 7. 🪜 **See the ladder:** `python main.py ladder` · route a job: `python main.py ladder "classify this chart file"` · try the top step: `python main.py ladder "activate asi"` → always **HOLD** 🔒
 8. 🔁 **Run a core cycle:** `python main.py cycle "explain my docs"` ⚛️
+8b. 🐝 **See the fleet:** `python main.py fleet` · run one hunt: `python main.py fleet run` · 🏠 **See the hub:** `python main.py redirect` (281 ends + one find sent home, stamped in the log)
 9. 🌊 **See the flows:** `python main.py flows` · 🧠 **Muse advice:** `python main.py muse "export the pack"`
 10. 🐳 **Or Docker:** `docker build -t omnidata-x . && docker run --rm omnidata-x`
 11. 🖼️ **Pushing later?** Upload `assets/cover.png` through the GitHub web UI — the GitHub App cannot carry binary files, so the cover is Darion's upload step 🖐️
@@ -165,7 +172,7 @@
 
 ## 🧭 Diagrams — one per script, plus the master
 
-> 📝 Scripts/files in this project: `main.py`, `sandbox_api.py`, the HoneypotX module (inside `main.py`, §7), `test_main.py`, and `Dockerfile` = **5 per-script diagrams + 1 ladder diagram (inside `main.py`, §10e) + 1 master = 7** 🧭. No workflow files live in this repo yet — they are pasted by Darion (see the badge note above), so they get no diagram here.
+> 📝 Scripts/files in this project: `main.py`, `sandbox_api.py`, the HoneypotX module (inside `main.py`, §7), `test_main.py`, and `Dockerfile` = **5 per-script diagrams + 1 ladder diagram (inside `main.py`, §10e) + 1 fleet + hub diagram (inside `main.py`, §10f–§10g) + 1 master = 8** 🧭. No workflow files live in this repo yet — they are pasted by Darion (see the badge note above), so they get no diagram here.
 
 ### 🌌 Master diagram
 
@@ -188,6 +195,7 @@ flowchart TD
     H --> J
     I --> J
     K["🍯 HoneypotX log<br/>12 synthetic attempts"] --> D
+    N["🐝 Scout fleet + 🏠 return hub<br/>250k names · 281 ends"] --> D
     J --> L["🧾 receipt sha256<br/>python main.py verify"]
 ```
 
@@ -204,7 +212,7 @@ flowchart TD
     A --> H["🌍 translate_text<br/>phrase table · 8 languages"]
     A --> I["✍️ compose_report<br/>fk_grade ≤ 6 · sha stamp"]
     A --> K["🪜 intelligence_ladder<br/>AI umbrella · ANI · AGI · ASI"]
-    B --> J["🧾 receipt + run_checks<br/>CHECKS 72/72"]
+    B --> J["🧾 receipt + run_checks<br/>CHECKS 114/114"]
 ```
 
 ### 🪜 Intelligence Ladder — inside `main.py` (§10e)
@@ -219,6 +227,23 @@ flowchart TD
     B --> G["⛓️ AuditLedger<br/>each tier pick stamped"]
     C --> G
     F --> G
+```
+
+
+### 🐝 Scout Fleet + Return Hub — inside `main.py` (§10f–§10g)
+
+```mermaid
+flowchart TD
+    A["🚦 C2 — human yes first<br/>no yes = nothing runs 🛑"] --> B["🐝 SCOUT<br/>250 groups x 1,000 names<br/>VIRTUAL · 0 apps run"]
+    B --> C["🏢 Data halls — seed list<br/>62 halls · 20+ lands<br/>20,460 made-up list items"]
+    C --> D["🏠 RETURN hub — redirect_packet<br/>281 ends report back here"]
+    D --> E["🔒 sandbox chamber first<br/>held = never filed 🚫"]
+    E -->|975 clean| F["🗄️ INVENTORY<br/>filed on the right shelf"]
+    E -->|25 held| X["🚫 Held — not filed"]
+    F --> G["🧪 TEST<br/>hash check · 975 pass<br/>1 fake bad note fails, told not hid"]
+    G --> H["📦 DEPLOY — plan only<br/>10 plans · live ships = 0"]
+    H --> I["📣 REPORT<br/>Composer stamp · plain words<br/>grade checked"]
+    I --> J["⛓️ AuditLedger<br/>each stage + each trip stamped<br/>from where -> to where"]
 ```
 
 ### 🔒 `sandbox_api.py` — the verbatim chamber
@@ -296,9 +321,9 @@ OmniData-X/
 
 | 🔍 Check | 📊 Result |
 |---|---|
-| 🧪 pytest | **61 passed** |
-| ✅ CHECKS (`python main.py verify`) | **72/72 passed** |
-| 🧾 Receipt sha256 | `002cff9ce9924125fd986b103ccd48bb9c4ada72264bf8ab46c1beab8d5e6ebc` |
+| 🧪 pytest | **86 passed** |
+| ✅ CHECKS (`python main.py verify`) | **114/114 passed** |
+| 🧾 Receipt sha256 | `17478b28446c5d6f83a3da52b07f7e219d644fbd510b18eebceee321df7afac5` |
 | 🔒 sandbox_api.py sha256 | `28b3365c0466027079a4985520840f6532d7d9a0c5b4239b840e561f06de54b0` — matches the fleet copies ✅ |
 | 🗄️ Catalog | 24 files · 17 partitions · kinds {dataset 4, table 3, chart 2, doc 5, media 2, model 3, code 2, config 1, other 2} |
 | 🔒 Chamber | 7 payloads → 4 allowed / 3 held · executed False · network 0 |
@@ -308,9 +333,40 @@ OmniData-X/
 | 🌍 Translator | 8 languages · **98 phrase pairs** · phrase-table scope, honestly labelled |
 | ✍️ Composer | 24 items · stamp sha256 in doc + ledger · deterministic |
 | 🪜 Intelligence ladder | AI umbrella (8 seats) · **ANI LIVE** (real functions, by reference) · **AGI ARCHITECTURE** seat (LLM+Muse+SLM route, live_calls 0) · **ASI BLUEPRINT only** — human-approval HOLD gate, never activated, Muse/Flow can not loosen it 🔒 |
-| 🔤 Readability (FK grade) | composed report **1.28** · README parts re-measured after the ladder update: About **4.75** / What-this-does **4.52** / How-it-works **1.91** · goal ≤ ~6 ✅ |
-| 📏 Lines | main.py 1455 · sandbox_api.py 123 · test_main.py 483 · Dockerfile 8 |
+| 🐝 Scout fleet | **250,000 virtual agents** — 250 shards × 1,000 · roles {scout 150,000, verifier 37,500, tester 25,000, learner 12,500, deployer 12,500, reporter 12,500} · **0 processes spawned** · C2 human-yes gate: unapproved run executes nothing 🛑 |
+| 🏢 Data-center catalog | **62 seed entries** (AWS · Azure · Google Cloud regions + public hubs, 20+ countries, national + international) — public-directory **seed**, NOT live-scraped · **20,460** generated inventory items, counted + deterministic |
+| 🔁 Fleet cycle | SCOUT → INVENTORY → TEST → DEPLOY → REPORT · 1,000 findings → **975 filed / 25 held** · test 975 pass + 1 tamper-probe fail (reported, not hidden) · 10 deploy plans, **live deploys 0** · live scraping: **HOLD gate, names-only seat, live_calls 0** 🔒 |
+| 🏠 Redirect hub | **281 endpoints** (250 shard + 10 repo + 4 device + 17 Drive) · chamber-first redirect (held return never catalogued) · ledger stamp carries source + destination · **no listener, no webhook, live_calls 0** |
+| 🔤 Readability (FK grade) | composed report **1.28** · fleet report **0.26** · README parts re-measured after the fleet + hub update: About **5.51** / What-this-does **5.43** / How-it-works **2.57** · goal ≤ ~6 ✅ |
+| 📏 Lines | main.py 2120 · sandbox_api.py 123 · test_main.py 696 · Dockerfile 8 |
 
 ---
+
+---
+
+## 💝 Donations — I accept donations of crypto
+
+🙏 OmniData-X is free to use. If it helps you, you can send a gift. I take **crypto gifts only** — no cards, no bank wires, no checks 🚫. Send only on the chain named with each address — a gift sent on the wrong chain can be lost.
+
+```
+Phantom wallet: @DontMatterShidd
+
+Solana:
+G69tmUw3ARN1JGTnZKoCcRzhXa9BHFVX8MXuKwA1mtFy
+
+Ethereum · Robinhood Chain · BNB Chain · Arc · Base · Polygon · HyperEVM Lite
+(one EVM address for all of these chains):
+0xe7512f65508306dc669ef232bcb31a8aacd73a37
+
+Bitcoin — Taproot:
+bc1pnyz78wk5u3rk5smjw7up3zajfy8tnxm7n6llvzz393pymxfyk69qh6qc2v
+
+Bitcoin — Native SegWit:
+bc1qd44vzcywkguxnfaqtt0kq8rxj68tyjl0su5qz4
+```
+
+🥇 Gold works too: **1 oz American Gold Eagle** coins only — the coin count is agreed in writing first, and coins are shipped insured, tracked, with a signature on delivery.
+
+⚠️ These are **receive-only** addresses. Never share a seed phrase or a private key with anyone — a gift never needs one 🔒
 
 🌌 *OmniData-X — one lake 🗄️, one core ⚛️, one chain ⛓️, one proof 🧾. By Darion Kellar.*

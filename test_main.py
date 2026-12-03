@@ -481,3 +481,216 @@ def test_ladder_cli_modes(capsys):
     assert main.main(["main.py", "ladder", "activate", "asi"]) == 0
     out = capsys.readouterr().out
     assert '"tier": "ASI"' in out and '"verdict": "HOLD"' in out
+
+
+# ---- 250k scout fleet ------------------------------------------------------
+from main import (DC_CATALOG, DC_COUNTRIES, FLEET_PER_SHARD, FLEET_SHARDS,
+                  FLEET_TOTAL, LIVE_SCOUT_SEAT, SWARM_LAYERS, fleet_agent,
+                  fleet_registry, fleet_role_counts, inventory_count,
+                  inventory_item, inventory_items, run_fleet_cycle)
+
+
+def test_fleet_totals_sum_to_250000():
+    assert FLEET_TOTAL == 250_000
+    assert FLEET_SHARDS * FLEET_PER_SHARD == 250_000
+    assert sum(fleet_role_counts().values()) == 250_000
+
+
+def test_fleet_shard_math_250x1000():
+    assert (FLEET_SHARDS, FLEET_PER_SHARD) == (250, 1000)
+    assert fleet_agent(0)["shard"] == 0 and fleet_agent(0)["slot"] == 0
+    assert fleet_agent(999)["shard"] == 0 and fleet_agent(1000)["shard"] == 1
+    assert fleet_agent(249_999)["shard"] == 249
+
+
+def test_fleet_role_counts():
+    counts = fleet_role_counts()
+    assert counts == {"scout": 150_000, "verifier": 37_500, "tester": 25_000,
+                      "learner": 12_500, "deployer": 12_500, "reporter": 12_500}
+    assert fleet_agent(0)["role"] == "scout"
+    assert fleet_agent(700)["role"] == "verifier"
+    assert fleet_agent(975)["role"] == "reporter"
+
+
+def test_fleet_virtual_zero_processes():
+    reg = fleet_registry()
+    assert reg["processes_spawned"] == 0 and reg["live_calls"] == 0
+    assert "VIRTUAL" in reg["agents_label"]
+    assert fleet_agent(42)["status"] == "VIRTUAL"
+    assert fleet_agent(42)["processes"] == 0
+    assert [layer["layer"] for layer in SWARM_LAYERS] == [
+        "c2", "fleet", "telemetry", "synthesis"]
+
+
+def test_dc_catalog_national_and_international():
+    assert len(DC_CATALOG) == 62
+    countries = {d[3] for d in DC_CATALOG}
+    assert "USA" in countries and len(countries) >= 20
+    assert len(DC_COUNTRIES) == len(countries)
+    providers = {d[0] for d in DC_CATALOG}
+    assert {"AWS", "Azure", "Google Cloud"} <= providers
+
+
+def test_inventory_generated_count_and_determinism():
+    assert inventory_count() == 20_460 and inventory_count() >= 20_000
+    assert inventory_item(3, 7) == inventory_item(3, 7)
+    first = next(iter(inventory_items()))
+    assert first["id"] == "dcinv-000-0000" and len(first["sha256"]) == 64
+    assert sum(1 for _ in inventory_items()) == inventory_count()
+
+
+def test_fleet_c2_gate_blocks_unapproved_run():
+    out = run_fleet_cycle()
+    assert out["executed"] is False
+    assert out["blocked_by"] == "c2_human_approval"
+    assert out["findings"] == 0 and out["stages"] == []
+
+
+def test_fleet_cycle_end_to_end_deterministic():
+    a, b = run_fleet_cycle(approved=True), run_fleet_cycle(approved=True)
+    assert a["cycle_stamp"] == b["cycle_stamp"]
+    assert a["stages"] == ["SCOUT", "INVENTORY", "TEST", "DEPLOY", "REPORT"]
+    assert a["findings"] == 1000 and a["inventory_added"] == 975
+    assert a["live_deploys"] == 0 and a["live_calls"] == 0
+    assert a["ledger_verified"] is True
+
+
+def test_fleet_held_scout_payload_never_reaches_inventory():
+    out = run_fleet_cycle(approved=True)
+    # 25 of 1,000 findings carry a danger marker -> held at the chamber
+    assert out["returns_held"] == 25
+    assert out["returns_redirected"] == 975
+    assert out["inventory_added"] == 975
+
+
+def test_fleet_test_stage_reports_failures():
+    out = run_fleet_cycle(approved=True)
+    assert out["test_passed"] == 975 and out["test_failed"] == 1
+    assert out["test_tested"] == 976
+    assert "tamper probe" in out["test_failures"][0]
+
+
+def test_fleet_report_readability_and_composer():
+    out = run_fleet_cycle(approved=True)
+    assert out["report"]["grade"] <= 6.0
+    assert len(out["report"]["stamp"]) == 64
+    assert out["report"]["composer_stamp"] == compose_report()["stamp"]
+
+
+def test_fleet_cycle_ledger_stamps():
+    led = AuditLedger()
+    run_fleet_cycle(approved=True, ledger=led)
+    assert led.verify()
+    stages = [b["data"].get("stage") for b in led.chain
+              if isinstance(b["data"], dict) and b["data"].get("event") == "fleet_stage"]
+    assert stages == ["SCOUT", "INVENTORY", "TEST", "DEPLOY"]
+
+
+def test_live_scout_seat_honest_boundary():
+    assert LIVE_SCOUT_SEAT["gate_state"] == "HOLD"
+    assert LIVE_SCOUT_SEAT["live_calls"] == 0
+    assert LIVE_SCOUT_SEAT["policy"]["robots_respect"] is True
+    assert LIVE_SCOUT_SEAT["policy"]["per_host_delay_s"] >= 1
+    assert LIVE_SCOUT_SEAT["policy"]["max_pages_per_host"] <= 50
+
+
+def test_fleet_cli_modes(capsys):
+    assert main.main(["main.py", "fleet"]) == 0
+    out = capsys.readouterr().out
+    assert '"total_agents": 250000' in out and '"processes_spawned": 0' in out
+    assert main.main(["main.py", "fleet", "run"]) == 0
+    out = capsys.readouterr().out
+    assert '"returns_redirected": 975' in out and "Fleet Report" in out
+
+
+# ---- return / redirect hub --------------------------------------------------
+from main import (DEVICE_ENDPOINTS, LIVE_ENDPOINT_SEAT, REPO_ENDPOINTS,
+                  drive_endpoints, endpoints_registry, redirect_destination,
+                  redirect_packet, shard_endpoint, shard_endpoints)
+
+
+def test_endpoints_registry_completeness():
+    reg = endpoints_registry()
+    assert reg["shard_endpoints"] == 250
+    assert reg["drive_endpoints"] == 17
+    assert reg["repo_endpoints"] == len(REPO_ENDPOINTS) == 10
+    assert reg["device_endpoints"] == len(DEVICE_ENDPOINTS) == 4
+    assert reg["total_endpoints"] == 281
+    assert reg["listeners_open"] == 0 and reg["live_calls"] == 0
+
+
+def test_every_fleet_shard_has_a_return_endpoint():
+    eps = shard_endpoints()
+    assert len(eps) == FLEET_SHARDS
+    assert [e["id"] for e in eps] == [f"shard-{s:03d}" for s in range(250)]
+    assert all(e["kind"] == "fleet_shard" and e["direction"] == "both"
+               for e in eps)
+    assert shard_endpoint(7)["home_partition"] == "data"
+
+
+def test_drive_endpoints_cover_all_partitions():
+    eps = drive_endpoints()
+    assert [e["home_partition"] for e in eps] == PARTITIONS
+
+
+def test_redirect_routing_by_kind():
+    assert redirect_destination("dataset") == "data"
+    assert redirect_destination("chart") == "media"
+    assert redirect_destination("doc") == "docs"
+    assert redirect_destination("model") == "models"
+    assert redirect_destination("log") == "logs"
+    assert redirect_destination("report") == "exports"
+
+
+def test_redirect_deterministic_same_packet_same_receipt():
+    a = redirect_packet("shard-007", "dataset", "pkt-1")
+    b = redirect_packet("shard-007", "dataset", "pkt-1")
+    assert a == b and len(a["receipt"]) == 64
+    c = redirect_packet("shard-008", "dataset", "pkt-1")
+    assert c["receipt"] != a["receipt"]
+
+
+def test_redirect_held_return_blocked_at_chamber():
+    evil = redirect_packet("repo:six", "dataset", "evil-1",
+                           data=b'{"code": "os.system(x)"}')
+    assert evil["verdict"] == "HOLD_IN_CHAMBER"
+    assert evil["catalogued"] is False and evil["destination"] is None
+    good = redirect_packet("repo:six", "dataset", "good-1",
+                           data=b'{"file": "a.csv", "kind": "dataset"}')
+    assert good["catalogued"] is True and good["destination"] == "data"
+
+
+def test_redirect_unknown_endpoint_raises():
+    with pytest.raises(ValueError):
+        redirect_packet("shard-999", "dataset", "pkt-x")
+    with pytest.raises(ValueError):
+        redirect_packet("repo:nope", "dataset", "pkt-x")
+
+
+def test_redirect_ledger_stamp_carries_source_and_destination():
+    led = AuditLedger()
+    out = redirect_packet("device:home-router", "log", "log-42", ledger=led)
+    assert out["ledger_hash"] == led.head_hash and led.verify()
+    data = led.chain[-1]["data"]
+    assert data["event"] == "redirect"
+    assert data["source"] == "device:home-router"
+    assert data["destination"] == "logs"
+
+
+def test_fleet_cycle_return_counts_add_up():
+    out = run_fleet_cycle(approved=True)
+    assert out["returns_received"] == 1000
+    assert (out["returns_redirected"] + out["returns_held"]
+            == out["returns_received"])
+
+
+def test_live_endpoint_seat_names_only_hold():
+    assert LIVE_ENDPOINT_SEAT["gate_state"] == "HOLD"
+    assert LIVE_ENDPOINT_SEAT["live_calls"] == 0
+
+
+def test_redirect_cli_mode(capsys):
+    assert main.main(["main.py", "redirect"]) == 0
+    out = capsys.readouterr().out
+    assert '"total_endpoints": 281' in out
+    assert '"destination": "data"' in out and "ledger verified: True" in out
